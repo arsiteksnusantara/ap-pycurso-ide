@@ -8,7 +8,7 @@ Native 64-bit Windows Python learning IDE built with Lazarus/Free Pascal featuri
 
 <img width="1077" height="565" alt="image" src="https://github.com/user-attachments/assets/212632ba-4a3f-4213-b166-6ce4b255605d" />
 
-
+---
 It combines a code editor, structured curriculum tracking, interactive script execution, isolated automated grading, and a multi-provider AI tutor inside a bilingual interface (Indonesian & English).
 
 ## Key Features
