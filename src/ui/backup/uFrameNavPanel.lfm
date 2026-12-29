@@ -1,0 +1,261 @@
+object FrameNavPanel: TFrameNavPanel
+  Left = 0
+  Height = 620
+  Top = 0
+  Width = 270
+  ClientHeight = 620
+  ClientWidth = 270
+  Color = clBtnFace
+  Font.Color = clWindowText
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  ParentColor = False
+  ParentFont = False
+  TabOrder = 0
+  object pcNav: TPageControl
+    Left = 0
+    Height = 620
+    Top = 0
+    Width = 270
+    ActivePage = tsCurriculum
+    Align = alClient
+    TabIndex = 0
+    TabOrder = 0
+    OnChange = pcNavChange
+    object tsCurriculum: TTabSheet
+      Caption = 'Kurikulum'
+      ClientHeight = 592
+      ClientWidth = 262
+      object pnlCurrTop: TPanel
+        Left = 0
+        Height = 62
+        Top = 0
+        Width = 262
+        Align = alTop
+        BevelOuter = bvNone
+        ClientHeight = 62
+        ClientWidth = 262
+        Color = clBtnFace
+        ParentColor = False
+        TabOrder = 0
+        object cbCurriculum: TComboBox
+          Left = 6
+          Height = 23
+          Top = 6
+          Width = 216
+          Anchors = [akTop, akLeft, akRight]
+          ItemHeight = 15
+          Style = csDropDownList
+          TabOrder = 0
+          OnChange = cbCurriculumChange
+        end
+        object btnRefreshCurr: TButton
+          Left = 226
+          Height = 23
+          Top = 6
+          Width = 30
+          Anchors = [akTop, akRight]
+          Caption = '↻'
+          Hint = 'Muat ulang daftar kurikulum'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 1
+          OnClick = btnRefreshCurrClick
+        end
+        object edtSearchCurr: TEdit
+          Left = 6
+          Height = 23
+          Top = 34
+          Width = 250
+          Anchors = [akTop, akLeft, akRight]
+          TabOrder = 2
+          TextHint = 'Cari materi atau latihan...'
+          OnChange = edtSearchCurrChange
+        end
+      end
+      object tvCurriculum: TTreeView
+        Left = 4
+        Height = 478
+        Top = 64
+        Width = 254
+        Align = alClient
+        BorderSpacing.Left = 4
+        BorderSpacing.Top = 2
+        BorderSpacing.Right = 4
+        BorderSpacing.Bottom = 2
+        Color = clWindow
+        HideSelection = False
+        HotTrack = False
+        Indent = 16
+        Options = [tvoAutoItemHeight, tvoKeepCollapsedNodes, tvoReadOnly, tvoRowSelect, tvoShowButtons, tvoShowLines, tvoShowRoot, tvoToolTips]
+        ReadOnly = True
+        RowSelect = True
+        ScrollBars = ssAutoBoth
+        TabOrder = 1
+        OnCustomDrawItem = tvCurriculumCustomDrawItem
+        OnDblClick = tvCurriculumDblClick
+        OnKeyDown = tvCurriculumKeyDown
+      end
+      object pnlCurrFooter: TPanel
+        Left = 0
+        Height = 46
+        Top = 546
+        Width = 262
+        Align = alBottom
+        BevelOuter = bvNone
+        ClientHeight = 46
+        ClientWidth = 262
+        Color = clBtnFace
+        ParentColor = False
+        TabOrder = 2
+        object lblCurrProgress: TLabel
+          Left = 8
+          Height = 15
+          Top = 4
+          Width = 246
+          Anchors = [akTop, akLeft, akRight]
+          AutoSize = False
+          Caption = 'Progres: 0/0 (0%)'
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Segoe UI'
+          ParentColor = False
+          ParentFont = False
+        end
+        object pbCurrProgress: TProgressBar
+          Left = 8
+          Height = 14
+          Top = 24
+          Width = 246
+          Anchors = [akTop, akLeft, akRight]
+          Max = 100
+          Min = 0
+          Position = 0
+          Smooth = True
+          TabOrder = 0
+        end
+      end
+    end
+    object tsFiles: TTabSheet
+      Caption = 'File'
+      ClientHeight = 592
+      ClientWidth = 262
+      object pnlFilesTop: TPanel
+        Left = 0
+        Height = 62
+        Top = 0
+        Width = 262
+        Align = alTop
+        BevelOuter = bvNone
+        ClientHeight = 62
+        ClientWidth = 262
+        Color = clBtnFace
+        ParentColor = False
+        TabOrder = 0
+        object btnOpenFolder: TButton
+          Left = 6
+          Height = 24
+          Top = 6
+          Width = 104
+          Caption = 'Buka Folder...'
+          TabOrder = 0
+          OnClick = btnOpenFolderClick
+        end
+        object btnNewPyFile: TButton
+          Left = 114
+          Height = 24
+          Top = 6
+          Width = 108
+          Anchors = [akTop, akLeft, akRight]
+          Caption = '+ File Baru'
+          TabOrder = 1
+          OnClick = btnNewPyFileClick
+        end
+        object btnRefreshFiles: TButton
+          Left = 226
+          Height = 24
+          Top = 6
+          Width = 30
+          Anchors = [akTop, akRight]
+          Caption = '↻'
+          Hint = 'Segarkan daftar berkas'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 2
+          OnClick = btnRefreshFilesClick
+        end
+        object edtFolderPath: TEdit
+          Left = 6
+          Height = 23
+          Top = 34
+          Width = 250
+          Anchors = [akTop, akLeft, akRight]
+          Color = clBtnFace
+          ReadOnly = True
+          TabOrder = 3
+          TextHint = 'Belum ada folder proyek dibuka'
+        end
+      end
+      object tvFiles: TTreeView
+        Left = 4
+        Height = 524
+        Top = 64
+        Width = 254
+        Align = alClient
+        BorderSpacing.Left = 4
+        BorderSpacing.Top = 2
+        BorderSpacing.Right = 4
+        BorderSpacing.Bottom = 4
+        Color = clWindow
+        HideSelection = False
+        Indent = 16
+        Options = [tvoAutoItemHeight, tvoKeepCollapsedNodes, tvoReadOnly, tvoRowSelect, tvoShowButtons, tvoShowLines, tvoShowRoot, tvoToolTips]
+        PopupMenu = pmFiles
+        ReadOnly = True
+        RowSelect = True
+        ScrollBars = ssAutoBoth
+        TabOrder = 1
+        OnDblClick = tvFilesDblClick
+        OnExpanding = tvFilesExpanding
+        OnKeyDown = tvFilesKeyDown
+      end
+    end
+  end
+  object pmFiles: TPopupMenu
+    OnPopup = pmFilesPopup
+    Left = 192
+    Top = 264
+    object miFileOpen: TMenuItem
+      Caption = 'Buka di Editor'
+      OnClick = miFileOpenClick
+    end
+    object miFileNew: TMenuItem
+      Caption = 'File Python Baru...'
+      OnClick = miFileNewClick
+    end
+    object miFileSep1: TMenuItem
+      Caption = '-'
+    end
+    object miFileRename: TMenuItem
+      Caption = 'Ubah Nama...'
+      OnClick = miFileRenameClick
+    end
+    object miFileDelete: TMenuItem
+      Caption = 'Hapus'
+      OnClick = miFileDeleteClick
+    end
+    object miFileSep2: TMenuItem
+      Caption = '-'
+    end
+    object miFileReveal: TMenuItem
+      Caption = 'Buka di Explorer'
+      OnClick = miFileRevealClick
+    end
+  end
+  object dlgSelectFolder: TSelectDirectoryDialog
+    Title = 'Pilih Folder Proyek Python'
+    Left = 192
+    Top = 328
+  end
+end
+

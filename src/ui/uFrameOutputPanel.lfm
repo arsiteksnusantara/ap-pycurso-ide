@@ -1,0 +1,433 @@
+object FrameOutputPanel: TFrameOutputPanel
+  Left = 0
+  Height = 250
+  Top = 0
+  Width = 680
+  ClientHeight = 250
+  ClientWidth = 680
+  Color = clBtnFace
+  Font.Color = clWindowText
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  LCLVersion = '4.8.0.0'
+  ParentBackground = False
+  ParentColor = False
+  ParentFont = False
+  TabOrder = 0
+  object pcOutput: TPageControl
+    Left = 0
+    Height = 250
+    Top = 0
+    Width = 680
+    ActivePage = tsConsole
+    Align = alClient
+    TabIndex = 0
+    TabOrder = 0
+    OnChange = pcOutputChange
+    object tsConsole: TTabSheet
+      Caption = 'Konsol'
+      ClientHeight = 222
+      ClientWidth = 672
+      object pnlConsoleBar: TPanel
+        Left = 0
+        Height = 30
+        Top = 0
+        Width = 672
+        Align = alTop
+        BevelOuter = bvNone
+        ClientHeight = 30
+        ClientWidth = 672
+        Color = clBtnFace
+        ParentBackground = False
+        ParentColor = False
+        TabOrder = 0
+        object lblConsoleStatus: TLabel
+          Left = 8
+          Height = 15
+          Top = 7
+          Width = 480
+          Anchors = [akTop, akLeft, akRight]
+          AutoSize = False
+          Caption = 'Siap'
+          Font.Color = clGrayText
+          Font.Height = -11
+          Font.Name = 'Segoe UI'
+          ParentColor = False
+          ParentFont = False
+        end
+        object btnCopyConsole: TButton
+          Left = 504
+          Height = 22
+          Top = 4
+          Width = 76
+          Anchors = [akTop, akRight]
+          Caption = 'Salin'
+          TabOrder = 0
+          OnClick = btnCopyConsoleClick
+        end
+        object btnClearConsole: TButton
+          Left = 584
+          Height = 22
+          Top = 4
+          Width = 80
+          Anchors = [akTop, akRight]
+          Caption = 'Bersihkan'
+          TabOrder = 1
+          OnClick = btnClearConsoleClick
+        end
+      end
+      object memConsole: TMemo
+        Left = 4
+        Height = 156
+        Top = 30
+        Width = 664
+        Align = alClient
+        BorderSpacing.Left = 4
+        BorderSpacing.Right = 4
+        Color = clWindow
+        Font.Color = clWindowText
+        Font.Height = -13
+        Font.Name = 'Consolas'
+        ParentFont = False
+        ReadOnly = True
+        ScrollBars = ssAutoBoth
+        TabOrder = 1
+        WordWrap = False
+        OnDblClick = memConsoleDblClick
+      end
+      object pnlStdinBar: TPanel
+        Left = 0
+        Height = 36
+        Top = 186
+        Width = 672
+        Align = alBottom
+        BevelOuter = bvNone
+        ClientHeight = 36
+        ClientWidth = 672
+        Color = clBtnFace
+        ParentBackground = False
+        ParentColor = False
+        TabOrder = 2
+        object lblStdin: TLabel
+          Left = 8
+          Height = 15
+          Top = 10
+          Width = 74
+          Caption = 'Input (stdin):'
+          ParentColor = False
+        end
+        object edtStdin: TEdit
+          Left = 88
+          Height = 23
+          Top = 6
+          Width = 440
+          Anchors = [akTop, akLeft, akRight]
+          Enabled = False
+          Font.Color = clWindowText
+          Font.Height = -13
+          Font.Name = 'Consolas'
+          ParentFont = False
+          TabOrder = 0
+          TextHint = 'Ketik masukan untuk input() lalu tekan Enter...'
+          OnKeyDown = edtStdinKeyDown
+        end
+        object btnSendStdin: TButton
+          Left = 534
+          Height = 23
+          Top = 6
+          Width = 68
+          Anchors = [akTop, akRight]
+          Caption = 'Kirim'
+          Enabled = False
+          TabOrder = 1
+          OnClick = btnSendStdinClick
+        end
+        object btnSendEof: TButton
+          Left = 606
+          Height = 23
+          Hint = 'Tutup aliran stdin (Ctrl+Z)'
+          Top = 6
+          Width = 58
+          Anchors = [akTop, akRight]
+          Caption = 'EOF'
+          Enabled = False
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 2
+          OnClick = btnSendEofClick
+        end
+      end
+    end
+    object tsGrading: TTabSheet
+      Caption = 'Hasil Uji'
+      ClientHeight = 222
+      ClientWidth = 672
+      object pnlGradingHeader: TPanel
+        Left = 0
+        Height = 34
+        Top = 0
+        Width = 672
+        Align = alTop
+        BevelOuter = bvNone
+        ClientHeight = 34
+        ClientWidth = 672
+        Color = clBtnFace
+        ParentBackground = False
+        ParentColor = False
+        TabOrder = 0
+        object lblGradingSummary: TLabel
+          Left = 8
+          Height = 16
+          Top = 9
+          Width = 280
+          Anchors = [akTop, akLeft, akRight]
+          AutoSize = False
+          Caption = 'Belum ada evaluasi yang dijalankan.'
+          Font.Color = clWindowText
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentColor = False
+          ParentFont = False
+        end
+        object pbGrading: TProgressBar
+          Left = 296
+          Height = 14
+          Top = 10
+          Width = 140
+          Anchors = [akTop, akRight]
+          Smooth = True
+          TabOrder = 0
+        end
+        object lblGradingScore: TLabel
+          Left = 444
+          Height = 16
+          Top = 9
+          Width = 96
+          Alignment = taRightJustify
+          Anchors = [akTop, akRight]
+          AutoSize = False
+          Caption = 'Skor: -'
+          Font.Color = clWindowText
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentColor = False
+          ParentFont = False
+        end
+        object btnAskAiOnFail: TButton
+          Left = 548
+          Height = 24
+          Top = 5
+          Width = 116
+          Anchors = [akTop, akRight]
+          Caption = 'Minta Hint AI'
+          Enabled = False
+          TabOrder = 1
+          OnClick = btnAskAiOnFailClick
+        end
+      end
+      object lvTests: TListView
+        Left = 4
+        Height = 96
+        Top = 34
+        Width = 664
+        Align = alClient
+        BorderSpacing.Left = 4
+        BorderSpacing.Right = 4
+        Color = clWindow
+        Columns = <        
+          item
+            Caption = '#'
+            Width = 34
+          end        
+          item
+            Caption = 'Kasus Uji'
+            Width = 210
+          end        
+          item
+            Caption = 'Tipe'
+            Width = 90
+          end        
+          item
+            Caption = 'Status'
+            Width = 84
+          end        
+          item
+            Caption = 'Waktu'
+            Width = 68
+          end        
+          item
+            Caption = 'Catatan'
+            Width = 170
+          end>
+        GridLines = True
+        HideSelection = False
+        ReadOnly = True
+        RowSelect = True
+        TabOrder = 1
+        ViewStyle = vsReport
+        OnCustomDrawItem = lvTestsCustomDrawItem
+        OnSelectItem = lvTestsSelectItem
+      end
+      object splTestDetail: TSplitter
+        Cursor = crVSplit
+        Left = 0
+        Height = 4
+        Top = 130
+        Width = 672
+        Align = alBottom
+        ResizeAnchor = akBottom
+      end
+      object pnlTestDetail: TPanel
+        Left = 0
+        Height = 88
+        Top = 134
+        Width = 672
+        Align = alBottom
+        BevelOuter = bvNone
+        ClientHeight = 88
+        ClientWidth = 672
+        Color = clBtnFace
+        Constraints.MinHeight = 56
+        ParentBackground = False
+        ParentColor = False
+        TabOrder = 2
+        object lblTestDetailHeader: TLabel
+          Left = 6
+          Height = 16
+          Top = 2
+          Width = 660
+          Align = alTop
+          BorderSpacing.Left = 6
+          BorderSpacing.Top = 2
+          BorderSpacing.Right = 6
+          BorderSpacing.Bottom = 2
+          Caption = 'Detail Kasus Uji:'
+          Font.Color = clGrayText
+          Font.Height = -11
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentColor = False
+          ParentFont = False
+        end
+        object memTestDetail: TMemo
+          Left = 4
+          Height = 64
+          Top = 20
+          Width = 664
+          Align = alClient
+          BorderSpacing.Left = 4
+          BorderSpacing.Right = 4
+          BorderSpacing.Bottom = 4
+          Color = clWindow
+          Font.Color = clWindowText
+          Font.Height = -12
+          Font.Name = 'Consolas'
+          ParentFont = False
+          ReadOnly = True
+          ScrollBars = ssAutoBoth
+          TabOrder = 0
+        end
+      end
+    end
+    object tsHistory: TTabSheet
+      Caption = 'Riwayat'
+      ClientHeight = 222
+      ClientWidth = 672
+      object pnlHistoryBar: TPanel
+        Left = 0
+        Height = 30
+        Top = 0
+        Width = 672
+        Align = alTop
+        BevelOuter = bvNone
+        ClientHeight = 30
+        ClientWidth = 672
+        Color = clBtnFace
+        ParentBackground = False
+        ParentColor = False
+        TabOrder = 0
+        object lblHistoryInfo: TLabel
+          Left = 8
+          Height = 15
+          Top = 7
+          Width = 430
+          Anchors = [akTop, akLeft, akRight]
+          AutoSize = False
+          Caption = 'Riwayat percobaan verifikasi untuk latihan aktif'
+          Font.Color = clGrayText
+          Font.Height = -11
+          Font.Name = 'Segoe UI'
+          ParentColor = False
+          ParentFont = False
+        end
+        object btnLoadAttemptCode: TButton
+          Left = 446
+          Height = 22
+          Top = 4
+          Width = 134
+          Anchors = [akTop, akRight]
+          Caption = 'Lihat Detail Uji'
+          Enabled = False
+          TabOrder = 0
+          OnClick = btnLoadAttemptCodeClick
+        end
+        object btnRefreshHistory: TButton
+          Left = 584
+          Height = 22
+          Top = 4
+          Width = 80
+          Anchors = [akTop, akRight]
+          Caption = 'Segarkan'
+          TabOrder = 1
+          OnClick = btnRefreshHistoryClick
+        end
+      end
+      object lvHistory: TListView
+        Left = 4
+        Height = 188
+        Top = 30
+        Width = 664
+        Align = alClient
+        BorderSpacing.Left = 4
+        BorderSpacing.Right = 4
+        BorderSpacing.Bottom = 4
+        Color = clWindow
+        Columns = <        
+          item
+            Caption = 'Waktu (UTC)'
+            Width = 148
+          end        
+          item
+            Caption = 'Status'
+            Width = 100
+          end        
+          item
+            Caption = 'Lulus'
+            Width = 68
+          end        
+          item
+            Caption = 'Skor'
+            Width = 56
+          end        
+          item
+            Caption = 'Durasi'
+            Width = 72
+          end        
+          item
+            Caption = 'Ringkasan'
+            Width = 210
+          end>
+        GridLines = True
+        HideSelection = False
+        ReadOnly = True
+        RowSelect = True
+        TabOrder = 1
+        ViewStyle = vsReport
+        OnDblClick = lvHistoryDblClick
+        OnSelectItem = lvHistorySelectItem
+      end
+    end
+  end
+end

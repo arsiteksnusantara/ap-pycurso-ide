@@ -1,0 +1,515 @@
+object MainForm: TMainForm
+  Left = 120
+  Height = 768
+  Top = 80
+  Width = 1320
+  Caption = 'PyTrainerIDE'
+  ClientHeight = 749
+  ClientWidth = 1320
+  Color = clBtnFace
+  Constraints.MinHeight = 560
+  Constraints.MinWidth = 960
+  Font.Color = clWindowText
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  KeyPreview = True
+  Menu = MainMenu1
+  Position = poScreenCenter
+  LCLVersion = '4.8.0.0'
+  OnCloseQuery = FormCloseQuery
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  OnKeyDown = FormKeyDown
+  object pnlToolbar: TPanel
+    Left = 0
+    Height = 36
+    Top = 0
+    Width = 1320
+    Align = alTop
+    BevelOuter = bvLowered
+    ClientHeight = 36
+    ClientWidth = 1320
+    Color = clBtnFace
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object btnTbNew: TButton
+      Left = 6
+      Height = 26
+      Hint = 'Buat berkas Python baru (Ctrl+N)'
+      Top = 5
+      Width = 64
+      Caption = 'Baru'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 0
+      OnClick = miFileNewClick
+    end
+    object btnTbOpen: TButton
+      Left = 74
+      Height = 26
+      Hint = 'Buka berkas Python (Ctrl+O)'
+      Top = 5
+      Width = 64
+      Caption = 'Buka'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 1
+      OnClick = miFileOpenClick
+    end
+    object btnTbSave: TButton
+      Left = 142
+      Height = 26
+      Hint = 'Simpan berkas/draf aktif (Ctrl+S)'
+      Top = 5
+      Width = 72
+      Caption = 'Simpan'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 2
+      OnClick = miFileSaveClick
+    end
+    object bvlTb1: TBevel
+      Left = 220
+      Height = 24
+      Top = 6
+      Width = 4
+      Shape = bsLeftLine
+    end
+    object btnTbRun: TButton
+      Left = 230
+      Height = 26
+      Hint = 'Jalankan kode di konsol (F5)'
+      Top = 5
+      Width = 86
+      Caption = '▶ Jalankan'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 3
+      OnClick = miRunExecuteClick
+    end
+    object btnTbVerify: TButton
+      Left = 320
+      Height = 26
+      Hint = 'Jalankan Auto-Grading latihan aktif (F6)'
+      Top = 5
+      Width = 96
+      Caption = '✓ Verifikasi'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 4
+      OnClick = miRunVerifyClick
+    end
+    object btnTbStop: TButton
+      Left = 420
+      Height = 26
+      Hint = 'Hentikan proses Python atau evaluasi (Shift+F5)'
+      Top = 5
+      Width = 68
+      Caption = '■ Stop'
+      Enabled = False
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 5
+      OnClick = miRunStopClick
+    end
+    object bvlTb2: TBevel
+      Left = 494
+      Height = 24
+      Top = 6
+      Width = 4
+      Shape = bsLeftLine
+    end
+    object btnTbPrevLesson: TButton
+      Left = 504
+      Height = 26
+      Hint = 'Buka latihan sebelumnya'
+      Top = 5
+      Width = 88
+      Caption = '◀ Sebelumnya'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 6
+      OnClick = btnTbPrevLessonClick
+    end
+    object btnTbNextLesson: TButton
+      Left = 596
+      Height = 26
+      Hint = 'Buka latihan berikutnya'
+      Top = 5
+      Width = 88
+      Caption = 'Berikutnya ▶'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 7
+      OnClick = btnTbNextLessonClick
+    end
+    object btnTbToggleAi: TButton
+      Left = 1126
+      Height = 26
+      Hint = 'Tampilkan/Sembunyikan panel Asisten AI (F8)'
+      Top = 5
+      Width = 90
+      Anchors = [akTop, akRight]
+      Caption = 'Panel AI'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 8
+      OnClick = miViewAiPanelClick
+    end
+    object btnTbSettings: TButton
+      Left = 1220
+      Height = 26
+      Hint = 'Buka dialog Pengaturan'
+      Top = 5
+      Width = 92
+      Anchors = [akTop, akRight]
+      Caption = 'Pengaturan'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 9
+      OnClick = miToolsSettingsClick
+    end
+  end
+  object pnlMain: TPanel
+    Left = 0
+    Height = 690
+    Top = 36
+    Width = 1320
+    Align = alClient
+    BevelOuter = bvNone
+    ClientHeight = 690
+    ClientWidth = 1320
+    ParentBackground = False
+    TabOrder = 1
+    object pnlLeft: TPanel
+      Left = 0
+      Height = 690
+      Top = 0
+      Width = 270
+      Align = alLeft
+      BevelOuter = bvNone
+      Constraints.MinWidth = 180
+      ParentBackground = False
+      TabOrder = 0
+    end
+    object splLeft: TSplitter
+      Left = 270
+      Height = 690
+      Top = 0
+      Width = 4
+    end
+    object pnlCenter: TPanel
+      Left = 274
+      Height = 690
+      Top = 0
+      Width = 722
+      Align = alClient
+      BevelOuter = bvNone
+      ClientHeight = 690
+      ClientWidth = 722
+      Constraints.MinWidth = 320
+      ParentBackground = False
+      TabOrder = 1
+      object pnlEditorHost: TPanel
+        Left = 0
+        Height = 446
+        Top = 0
+        Width = 722
+        Align = alClient
+        BevelOuter = bvNone
+        Constraints.MinHeight = 180
+        ParentBackground = False
+        TabOrder = 0
+      end
+      object splBottom: TSplitter
+        Cursor = crVSplit
+        Left = 0
+        Height = 4
+        Top = 446
+        Width = 722
+        Align = alBottom
+        ResizeAnchor = akBottom
+      end
+      object pnlBottom: TPanel
+        Left = 0
+        Height = 240
+        Top = 450
+        Width = 722
+        Align = alBottom
+        BevelOuter = bvNone
+        Constraints.MinHeight = 120
+        ParentBackground = False
+        TabOrder = 1
+      end
+    end
+    object splRight: TSplitter
+      Left = 996
+      Height = 690
+      Top = 0
+      Width = 4
+      Align = alRight
+      ResizeAnchor = akRight
+    end
+    object pnlRight: TPanel
+      Left = 1000
+      Height = 690
+      Top = 0
+      Width = 320
+      Align = alRight
+      BevelOuter = bvNone
+      Constraints.MinWidth = 240
+      ParentBackground = False
+      TabOrder = 2
+    end
+  end
+  object StatusBar1: TStatusBar
+    Left = 0
+    Height = 23
+    Top = 726
+    Width = 1320
+    Panels = <    
+      item
+        Text = 'Siap'
+        Width = 360
+      end    
+      item
+        Text = 'Python: -'
+        Width = 240
+      end    
+      item
+        Text = 'Ln 1, Col 1'
+        Width = 130
+      end    
+      item
+        Text = 'AI: -'
+        Width = 220
+      end    
+      item
+        Text = 'UTF-8'
+        Width = 80
+      end>
+    SimplePanel = False
+  end
+  object MainMenu1: TMainMenu
+    Left = 560
+    Top = 120
+    object miFile: TMenuItem
+      Caption = '&Berkas'
+      object miFileNew: TMenuItem
+        Caption = '&Baru'
+        ShortCut = 16462
+        OnClick = miFileNewClick
+      end
+      object miFileOpen: TMenuItem
+        Caption = '&Buka Berkas...'
+        ShortCut = 16463
+        OnClick = miFileOpenClick
+      end
+      object miFileOpenFolder: TMenuItem
+        Caption = 'Buka &Folder Proyek...'
+        ShortCut = 24655
+        OnClick = miFileOpenFolderClick
+      end
+      object miFileSep1: TMenuItem
+        Caption = '-'
+      end
+      object miFileSave: TMenuItem
+        Caption = '&Simpan'
+        ShortCut = 16467
+        OnClick = miFileSaveClick
+      end
+      object miFileSaveAs: TMenuItem
+        Caption = 'Simpan &Sebagai...'
+        ShortCut = 24659
+        OnClick = miFileSaveAsClick
+      end
+      object miFileSaveAll: TMenuItem
+        Caption = 'Simpan Sem&ua'
+        OnClick = miFileSaveAllClick
+      end
+      object miFileSep2: TMenuItem
+        Caption = '-'
+      end
+      object miFileCloseTab: TMenuItem
+        Caption = '&Tutup Tab Aktif'
+        ShortCut = 16471
+        OnClick = miFileCloseTabClick
+      end
+      object miFileSep3: TMenuItem
+        Caption = '-'
+      end
+      object miFileExit: TMenuItem
+        Caption = '&Keluar'
+        ShortCut = 32883
+        OnClick = miFileExitClick
+      end
+    end
+    object miEdit: TMenuItem
+      Caption = '&Edit'
+      object miEditUndo: TMenuItem
+        Caption = '&Urungkan'
+        ShortCut = 16474
+        OnClick = miEditUndoClick
+      end
+      object miEditRedo: TMenuItem
+        Caption = '&Ulangi'
+        ShortCut = 16473
+        OnClick = miEditRedoClick
+      end
+      object miEditSep1: TMenuItem
+        Caption = '-'
+      end
+      object miEditCut: TMenuItem
+        Caption = '&Potong'
+        ShortCut = 16472
+        OnClick = miEditCutClick
+      end
+      object miEditCopy: TMenuItem
+        Caption = '&Salin'
+        ShortCut = 16451
+        OnClick = miEditCopyClick
+      end
+      object miEditPaste: TMenuItem
+        Caption = '&Tempel'
+        ShortCut = 16470
+        OnClick = miEditPasteClick
+      end
+      object miEditSelectAll: TMenuItem
+        Caption = 'Pilih Sem&ua'
+        ShortCut = 16449
+        OnClick = miEditSelectAllClick
+      end
+      object miEditSep2: TMenuItem
+        Caption = '-'
+      end
+      object miEditFind: TMenuItem
+        Caption = '&Cari...'
+        ShortCut = 16454
+        OnClick = miEditFindClick
+      end
+      object miEditReplace: TMenuItem
+        Caption = '&Ganti...'
+        ShortCut = 16456
+        OnClick = miEditReplaceClick
+      end
+    end
+    object miRun: TMenuItem
+      Caption = '&Jalankan'
+      object miRunExecute: TMenuItem
+        Caption = '&Jalankan Kode (Konsol)'
+        ShortCut = 116
+        OnClick = miRunExecuteClick
+      end
+      object miRunVerify: TMenuItem
+        Caption = '&Verifikasi Latihan (Auto-Grading)'
+        ShortCut = 117
+        OnClick = miRunVerifyClick
+      end
+      object miRunStop: TMenuItem
+        Caption = '&Hentikan Proses'
+        Enabled = False
+        ShortCut = 8308
+        OnClick = miRunStopClick
+      end
+      object miRunSep1: TMenuItem
+        Caption = '-'
+      end
+      object miRunClearConsole: TMenuItem
+        Caption = '&Bersihkan Konsol'
+        OnClick = miRunClearConsoleClick
+      end
+    end
+    object miView: TMenuItem
+      Caption = '&Tampilan'
+      object miViewNavPanel: TMenuItem
+        AutoCheck = True
+        Caption = 'Panel &Navigasi'
+        Checked = True
+        ShortCut = 118
+        OnClick = miViewNavPanelClick
+      end
+      object miViewOutputPanel: TMenuItem
+        AutoCheck = True
+        Caption = 'Panel &Output & Hasil Uji'
+        Checked = True
+        OnClick = miViewOutputPanelClick
+      end
+      object miViewAiPanel: TMenuItem
+        AutoCheck = True
+        Caption = 'Panel &Asisten AI'
+        Checked = True
+        ShortCut = 119
+        OnClick = miViewAiPanelClick
+      end
+      object miViewInstruction: TMenuItem
+        AutoCheck = True
+        Caption = 'Panel &Instruksi Latihan'
+        Checked = True
+        OnClick = miViewInstructionClick
+      end
+    end
+    object miAi: TMenuItem
+      Caption = '&Asisten AI'
+      object miAiExplain: TMenuItem
+        Caption = '&Jelaskan Kode'
+        OnClick = miAiExplainClick
+      end
+      object miAiFixError: TMenuItem
+        Caption = '&Perbaiki Error'
+        OnClick = miAiFixErrorClick
+      end
+      object miAiHintFailed: TMenuItem
+        Caption = '&Hint Uji Gagal'
+        OnClick = miAiHintFailedClick
+      end
+      object miAiVariation: TMenuItem
+        Caption = '&Variasi Soal'
+        OnClick = miAiVariationClick
+      end
+      object miAiRefactor: TMenuItem
+        Caption = '&Refactor Kode'
+        OnClick = miAiRefactorClick
+      end
+      object miAiSep1: TMenuItem
+        Caption = '-'
+      end
+      object miAiSettings: TMenuItem
+        Caption = '&Konfigurasi Provider AI...'
+        OnClick = miAiSettingsClick
+      end
+    end
+    object miTools: TMenuItem
+      Caption = '&Alat'
+      object miToolsDetectPython: TMenuItem
+        Caption = '&Deteksi Interpreter Python...'
+        OnClick = miToolsDetectPythonClick
+      end
+      object miToolsSettings: TMenuItem
+        Caption = '&Pengaturan...'
+        ShortCut = 16572
+        OnClick = miToolsSettingsClick
+      end
+    end
+    object miHelp: TMenuItem
+      Caption = '&Bantuan'
+      object miHelpAbout: TMenuItem
+        Caption = '&Tentang PyTrainerIDE'
+        OnClick = miHelpAboutClick
+      end
+    end
+  end
+  object dlgOpenPy: TOpenDialog
+    DefaultExt = '.py'
+    Filter = 'Python Files (*.py)|*.py|All Files (*.*)|*.*'
+    Options = [ofFileMustExist, ofEnableSizing, ofViewDetail]
+    Left = 624
+    Top = 120
+  end
+  object tmrAutoSave: TTimer
+    Interval = 30000
+    OnTimer = tmrAutoSaveTimer
+    Left = 688
+    Top = 120
+  end
+end

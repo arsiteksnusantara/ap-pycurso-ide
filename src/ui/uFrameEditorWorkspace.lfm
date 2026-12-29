@@ -1,0 +1,306 @@
+object FrameEditorWorkspace: TFrameEditorWorkspace
+  Left = 0
+  Height = 620
+  Top = 0
+  Width = 680
+  ClientHeight = 620
+  ClientWidth = 680
+  Color = clBtnFace
+  Font.Color = clWindowText
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  ParentColor = False
+  ParentFont = False
+  TabOrder = 0
+  object pnlInstruction: TPanel
+    Left = 0
+    Height = 148
+    Top = 0
+    Width = 680
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 148
+    ClientWidth = 680
+    Color = 16446187
+    Constraints.MinHeight = 32
+    ParentColor = False
+    TabOrder = 0
+    Visible = False
+    object pnlInstrHeader: TPanel
+      Left = 0
+      Height = 32
+      Top = 0
+      Width = 680
+      Align = alTop
+      BevelOuter = bvNone
+      ClientHeight = 32
+      ClientWidth = 680
+      Color = 16181468
+      ParentColor = False
+      TabOrder = 0
+      object lblLessonTitle: TLabel
+        Left = 10
+        Height = 16
+        Top = 8
+        Width = 220
+        Anchors = [akTop, akLeft, akRight]
+        AutoSize = False
+        Caption = 'Instruksi Latihan'
+        Font.Color = 2367776
+        Font.Height = -12
+        Font.Name = 'Segoe UI'
+        Font.Style = [fsBold]
+        ParentColor = False
+        ParentFont = False
+      end
+      object pnlInstrActions: TPanel
+        Left = 240
+        Height = 32
+        Top = 0
+        Width = 440
+        Align = alRight
+        BevelOuter = bvNone
+        ClientHeight = 32
+        ClientWidth = 440
+        ParentColor = True
+        TabOrder = 0
+        object lblLessonBadge: TLabel
+          Left = 4
+          Height = 16
+          Top = 8
+          Width = 108
+          Alignment = taRightJustify
+          AutoSize = False
+          Caption = ''
+          Font.Color = 3308846
+          Font.Height = -11
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentColor = False
+          ParentFont = False
+        end
+        object btnHint: TButton
+          Left = 118
+          Height = 24
+          Top = 4
+          Width = 96
+          Caption = 'Petunjuk (0/3)'
+          TabOrder = 0
+          OnClick = btnHintClick
+        end
+        object btnResetCode: TButton
+          Left = 218
+          Height = 24
+          Top = 4
+          Width = 92
+          Caption = 'Reset Kode'
+          TabOrder = 1
+          OnClick = btnResetCodeClick
+        end
+        object btnViewSolution: TButton
+          Left = 314
+          Height = 24
+          Top = 4
+          Width = 88
+          Caption = 'Lihat Solusi'
+          TabOrder = 2
+          OnClick = btnViewSolutionClick
+        end
+        object btnToggleInstr: TButton
+          Left = 406
+          Height = 24
+          Top = 4
+          Width = 28
+          Caption = '▲'
+          Hint = 'Tampilkan/Sembunyikan panel instruksi'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 3
+          OnClick = btnToggleInstrClick
+        end
+      end
+    end
+    object memInstruction: TMemo
+      Left = 8
+      Height = 108
+      Top = 36
+      Width = 664
+      Align = alClient
+      BorderSpacing.Left = 8
+      BorderSpacing.Top = 4
+      BorderSpacing.Right = 8
+      BorderSpacing.Bottom = 4
+      BorderStyle = bsNone
+      Color = 16446187
+      Font.Color = 2367776
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      ParentFont = False
+      ReadOnly = True
+      ScrollBars = ssAutoVertical
+      TabOrder = 1
+      WordWrap = True
+    end
+  end
+  object splInstruction: TSplitter
+    Cursor = crVSplit
+    Left = 0
+    Height = 4
+    Top = 148
+    Width = 680
+    Align = alTop
+    ResizeAnchor = akTop
+    Visible = False
+  end
+  object pnlFindBar: TPanel
+    Left = 0
+    Height = 34
+    Top = 152
+    Width = 680
+    Align = alTop
+    BevelOuter = bvLowered
+    ClientHeight = 34
+    ClientWidth = 680
+    Color = clBtnFace
+    ParentColor = False
+    TabOrder = 1
+    Visible = False
+    object lblFind: TLabel
+      Left = 8
+      Height = 15
+      Top = 9
+      Width = 32
+      Caption = 'Cari:'
+      ParentColor = False
+    end
+    object edtFind: TEdit
+      Left = 44
+      Height = 23
+      Top = 5
+      Width = 150
+      TabOrder = 0
+      TextHint = 'Teks dicari...'
+      OnKeyDown = edtFindKeyDown
+    end
+    object btnFindPrev: TButton
+      Left = 198
+      Height = 23
+      Top = 5
+      Width = 28
+      Caption = '↑'
+      Hint = 'Temukan sebelumnya'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 1
+      OnClick = btnFindPrevClick
+    end
+    object btnFindNext: TButton
+      Left = 228
+      Height = 23
+      Top = 5
+      Width = 28
+      Caption = '↓'
+      Hint = 'Temukan berikutnya'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 2
+      OnClick = btnFindNextClick
+    end
+    object edtReplace: TEdit
+      Left = 264
+      Height = 23
+      Top = 5
+      Width = 136
+      TabOrder = 3
+      TextHint = 'Ganti dengan...'
+      OnKeyDown = edtReplaceKeyDown
+    end
+    object btnReplace: TButton
+      Left = 404
+      Height = 23
+      Top = 5
+      Width = 56
+      Caption = 'Ganti'
+      TabOrder = 4
+      OnClick = btnReplaceClick
+    end
+    object btnReplaceAll: TButton
+      Left = 464
+      Height = 23
+      Top = 5
+      Width = 68
+      Caption = 'Semua'
+      TabOrder = 5
+      OnClick = btnReplaceAllClick
+    end
+    object chkMatchCase: TCheckBox
+      Left = 540
+      Height = 19
+      Top = 7
+      Width = 100
+      Caption = 'Huruf Besar/Kecil'
+      TabOrder = 6
+    end
+    object btnCloseFind: TButton
+      Left = 648
+      Height = 23
+      Top = 5
+      Width = 26
+      Anchors = [akTop, akRight]
+      Caption = '×'
+      Hint = 'Tutup bilah pencarian (Esc)'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 7
+      OnClick = btnCloseFindClick
+    end
+  end
+  object pcEditors: TPageControl
+    Left = 0
+    Height = 434
+    Top = 186
+    Width = 680
+    Align = alClient
+    Options = [nboShowCloseButtons, nboMiddleClickClose]
+    PopupMenu = pmEditorTabs
+    TabOrder = 2
+    OnChange = pcEditorsChange
+    OnCloseTabClicked = pcEditorsCloseTabClicked
+  end
+  object pmEditorTabs: TPopupMenu
+    OnPopup = pmEditorTabsPopup
+    Left = 480
+    Top = 260
+    object miTabSave: TMenuItem
+      Caption = 'Simpan'
+      OnClick = miTabSaveClick
+    end
+    object miTabSep1: TMenuItem
+      Caption = '-'
+    end
+    object miTabClose: TMenuItem
+      Caption = 'Tutup Tab'
+      OnClick = miTabCloseClick
+    end
+    object miTabCloseOthers: TMenuItem
+      Caption = 'Tutup Tab Lainnya'
+      OnClick = miTabCloseOthersClick
+    end
+    object miTabCloseAll: TMenuItem
+      Caption = 'Tutup Semua Tab'
+      OnClick = miTabCloseAllClick
+    end
+  end
+  object synPython: TSynPythonSyn
+    Left = 544
+    Top = 260
+  end
+  object dlgSavePy: TSaveDialog
+    DefaultExt = '.py'
+    Filter = 'Python Files (*.py)|*.py|All Files (*.*)|*.*'
+    Options = [ofOverwritePrompt, ofEnableSizing, ofViewDetail]
+    Left = 608
+    Top = 260
+  end
+end
+

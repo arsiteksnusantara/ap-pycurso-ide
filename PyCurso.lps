@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <ProjectSession>
+    <PathDelim Value="\"/>
+    <Version Value="12"/>
+    <BuildModes Active="Debug"/>
+    <Units>
+      <Unit>
+        <Filename Value="PyCurso.lpr"/>
+        <IsPartOfProject Value="True"/>
+        <EditorIndex Value="2"/>
+        <TopLine Value="175"/>
+        <CursorPos X="5" Y="202"/>
+        <UsageCount Value="24"/>
+        <Loaded Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\core\uAppConsts.pas"/>
+        <IsPartOfProject Value="True"/>
+        <CursorPos X="38" Y="22"/>
+        <UsageCount Value="24"/>
+        <Loaded Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\core\uAppTypes.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UsageCount Value="24"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\core\uCryptoDPAPI.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UsageCount Value="24"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\core\uConfigManager.pas"/>
+        <IsPartOfProject Value="True"/>
+        <EditorIndex Value="5"/>
+        <TopLine Value="1021"/>
+        <CursorPos X="5" Y="1048"/>
+        <UsageCount Value="24"/>
+        <Loaded Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\core\uLocalization.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UsageCount Value="24"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\core\uAudioManager.pas"/>
+        <UsageCount Value="20"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\data\uDatabaseManager.pas"/>
+        <IsPartOfProject Value="True"/>
+        <EditorIndex Value="3"/>
+        <TopLine Value="151"/>
+        <CursorPos X="51" Y="168"/>
+        <UsageCount Value="24"/>
+        <Loaded Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\data\uCurriculumRepo.pas"/>
+        <IsPartOfProject Value="True"/>
+        <EditorIndex Value="4"/>
+        <TopLine Value="298"/>
+        <UsageCount Value="24"/>
+        <Loaded Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\data\uProgressRepo.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UsageCount Value="24"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\engine\uPythonDetector.pas"/>
+        <IsPartOfProject Value="True"/>
+        <EditorIndex Value="6"/>
+        <TopLine Value="636"/>
+        <CursorPos X="5" Y="663"/>
+        <UsageCount Value="24"/>
+        <Loaded Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\engine\uWinJobObject.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UsageCount Value="24"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\engine\uPipeDrainerThread.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UsageCount Value="24"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\engine\uGradingContract.pas"/>
+        <IsPartOfProject Value="True"/>
+        <EditorIndex Value="7"/>
+        <TopLine Value="822"/>
+        <CursorPos X="5" Y="849"/>
+        <UsageCount Value="24"/>
+        <Loaded Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\engine\uPythonRunnerThread.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UsageCount Value="24"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\engine\uGradingRunnerThread.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UsageCount Value="24"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\ai\uWinHttpClient.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UsageCount Value="24"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\ai\uAiContextBuilder.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UsageCount Value="24"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\ai\uAiWorkerThread.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UsageCount Value="24"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\ui\uFormSettings.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="FormSettings"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+        <EditorIndex Value="8"/>
+        <CursorPos X="3" Y="191"/>
+        <UsageCount Value="24"/>
+        <Loaded Value="True"/>
+        <LoadedDesigner Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\ui\uFrameNavPanel.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="FrameNavPanel"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Frame"/>
+        <EditorIndex Value="9"/>
+        <TopLine Value="1111"/>
+        <CursorPos X="5" Y="1137"/>
+        <UsageCount Value="24"/>
+        <Loaded Value="True"/>
+        <LoadedDesigner Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\ui\uFrameEditorWorkspace.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="FrameEditorWorkspace"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Frame"/>
+        <UsageCount Value="24"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\ui\uFrameOutputPanel.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="FrameOutputPanel"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Frame"/>
+        <EditorIndex Value="10"/>
+        <TopLine Value="930"/>
+        <CursorPos X="5" Y="956"/>
+        <UsageCount Value="24"/>
+        <Loaded Value="True"/>
+        <LoadedDesigner Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\ui\uFrameAiPanel.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="FrameAiPanel"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Frame"/>
+        <UsageCount Value="24"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\ui\uMainForm.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="MainForm"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+        <IsVisibleTab Value="True"/>
+        <EditorIndex Value="1"/>
+        <TopLine Value="1416"/>
+        <CursorPos X="5" Y="1442"/>
+        <UsageCount Value="24"/>
+        <Loaded Value="True"/>
+        <LoadedDesigner Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\audio\bass.pas"/>
+        <IsPartOfProject Value="True"/>
+        <EditorIndex Value="-1"/>
+        <WindowIndex Value="-1"/>
+        <TopLine Value="-1"/>
+        <CursorPos X="-1" Y="-1"/>
+        <UsageCount Value="22"/>
+      </Unit>
+      <Unit>
+        <Filename Value="src\audio\uAudioManager.pas"/>
+        <IsPartOfProject Value="True"/>
+        <EditorIndex Value="-1"/>
+        <WindowIndex Value="-1"/>
+        <TopLine Value="-1"/>
+        <CursorPos X="-1" Y="-1"/>
+        <UsageCount Value="22"/>
+      </Unit>
+    </Units>
+    <JumpHistory HistoryIndex="14">
+      <Position>
+        <Filename Value="src\ui\uMainForm.pas"/>
+      </Position>
+      <Position>
+        <Filename Value="src\core\uConfigManager.pas"/>
+        <Caret Line="170" Column="34" TopLine="157"/>
+      </Position>
+      <Position>
+        <Filename Value="src\core\uConfigManager.pas"/>
+        <Caret Line="172" Column="61" TopLine="157"/>
+      </Position>
+      <Position>
+        <Filename Value="src\core\uConfigManager.pas"/>
+        <Caret Line="1048" Column="5" TopLine="1021"/>
+      </Position>
+      <Position>
+        <Filename Value="src\engine\uPythonDetector.pas"/>
+        <Caret Line="12" Column="61"/>
+      </Position>
+      <Position>
+        <Filename Value="src\engine\uPythonDetector.pas"/>
+        <Caret Line="663" Column="5" TopLine="636"/>
+      </Position>
+      <Position>
+        <Filename Value="src\engine\uGradingContract.pas"/>
+        <Caret Line="38" Column="61" TopLine="30"/>
+      </Position>
+      <Position>
+        <Filename Value="src\engine\uGradingContract.pas"/>
+        <Caret Line="849" Column="5" TopLine="822"/>
+      </Position>
+      <Position>
+        <Filename Value="src\ui\uFormSettings.pas"/>
+        <Caret Line="191" Column="3"/>
+      </Position>
+      <Position>
+        <Filename Value="src\ui\uFrameNavPanel.pas"/>
+        <Caret Line="750" Column="40" TopLine="745"/>
+      </Position>
+      <Position>
+        <Filename Value="src\ui\uFrameNavPanel.pas"/>
+        <Caret Line="1137" Column="5" TopLine="1111"/>
+      </Position>
+      <Position>
+        <Filename Value="src\ui\uFrameOutputPanel.pas"/>
+        <Caret Line="237" Column="82" TopLine="229"/>
+      </Position>
+      <Position>
+        <Filename Value="src\ui\uFrameOutputPanel.pas"/>
+        <Caret Line="956" Column="5" TopLine="930"/>
+      </Position>
+      <Position>
+        <Filename Value="src\ui\uMainForm.pas"/>
+        <Caret Line="475" Column="51" TopLine="463"/>
+      </Position>
+      <Position>
+        <Filename Value="src\ui\uMainForm.pas"/>
+        <Caret Line="1442" Column="5" TopLine="1416"/>
+      </Position>
+    </JumpHistory>
+    <RunParams>
+      <FormatVersion Value="2"/>
+      <Modes ActiveMode=""/>
+    </RunParams>
+  </ProjectSession>
+</CONFIG>
