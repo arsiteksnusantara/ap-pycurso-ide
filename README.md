@@ -1,4 +1,8 @@
-# ap-pycrurso-ide
+# ap-pycurso-ide
+![Lazarus Supported](https://img.shields.io/badge/Lazarus-Supported-blue.svg)
+![FPC Supported](https://img.shields.io/badge/FPC-Supported-yellow.svg)
+![BGRABitmap](https://img.shields.io/badge/Dependency-BGRABitmap-brightgreen.svg)
+
 Native 64-bit Windows Python learning IDE built with Lazarus/Free Pascal featuring isolated execution and auto-grading (Windows Job Objects), SQLite3 curriculum tracking, and a multi-provider AI tutor (Ollama, LM Studio, Gemini, OpenAI, LLamaCPP) via WinHTTP.
 
 It combines a code editor, structured curriculum tracking, interactive script execution, isolated automated grading, and a multi-provider AI tutor inside a bilingual interface (Indonesian & English).
