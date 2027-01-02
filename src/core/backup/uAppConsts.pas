@@ -38,7 +38,7 @@ const
   REL_FILE_LANG_EN         = 'asset\config\lang_en.json';
   REL_FILE_CURRICULUM_DB   = 'asset\data\curriculum.db';
   REL_FILE_PROGRESS_DB     = 'asset\data\progress.db';
-  REL_FILE_HARNESS_PY      = 'harness\grader_harness.py';
+  REL_FILE_HARNESS_PY      = 'harness\pytrainer_harness.py';
 
   { Nama Default Berkas Audio SFX (WAV) }
   DEFAULT_SFX_CLICK        = 'sfx_click.wav';
@@ -80,11 +80,27 @@ const
   EVAL_SANDBOX_DIR         = 'sandbox_cwd';
   EVAL_PREFLIGHT_TASK_FILE = 'task_preflight.json';
   EVAL_PREFLIGHT_RES_FILE  = 'result_preflight.json';
+  EVAL_TRACE_TASK_FILE     = 'task_trace.json';
+  EVAL_TRACE_RES_FILE      = 'result_trace.json';
   PYTHON_HARDENED_FLAGS    = '-I -u -X utf8 -B';
   PYTHON_RUN_FLAGS         = '-u -X utf8';
   HARNESS_MODE_PREFLIGHT   = 'preflight';
   HARNESS_MODE_SINGLE_TEST = 'single_test';
+  HARNESS_MODE_TRACE       = 'trace';
   RUN_TOKEN_BYTE_LEN       = 16;   { 128-bit -> 32 karakter heksadesimal }
+
+  { Batas Time-Travel Execution Tracer }
+  DEFAULT_TRACE_MAX_STEPS  = 400;
+  MIN_TRACE_MAX_STEPS      = 20;
+  MAX_TRACE_MAX_STEPS      = 1000;
+  DEFAULT_TRACE_TIMEOUT_MS = 5000;
+
+  TRACE_EVT_LINE           = 'line';
+  TRACE_EVT_CALL           = 'call';
+  TRACE_EVT_RETURN         = 'return';
+  TRACE_EVT_EXCEPTION      = 'exception';
+  TRACE_STATUS_OK          = 'ok';
+  TRACE_STATUS_TRUNCATED   = 'truncated';
 
   { Batas Sumber Daya, Watchdog Timeout, & Buffering (Win64) }
   DEFAULT_PREFLIGHT_TIMEOUT_MS = 2000;
@@ -193,7 +209,9 @@ const
   CLR_WARN_BG              = $00E1F8FF; { #FFF8E1 }
   CLR_IDLE_BADGE           = $00757575; { #757575 - Abu-abu Siap }
 
+  CLR_TRACE_LINE_BG        = $00CCF7FF; { #FFF7CC - Sorot baris eksekusi trace }
+  CLR_TRACE_CHANGED        = $00CC6600; { #0066CC - Variabel berubah pada langkah trace }
+
 implementation
 
 end.
-

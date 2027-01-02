@@ -11,16 +11,19 @@ uses
   uDatabaseManager;
 
 type
-  { Repositori akses baca untuk kurikulum, bab, unit latihan, petunjuk statis,
-    definisi test case, serta pohon navigasi gabungan lintas-database (ATTACH). }
+  { Repositori akses baca-tulis untuk kurikulum, bab, unit latihan, petunjuk statis,
+    definisi test case, pohon navigasi gabungan lintas-database (ATTACH), serta
+    ekspor/impor paket kurikulum JSON. }
   TCurriculumRepo = class
   private
     FDb: TDatabaseManager;
+    FLastError: string;
     function GetDb: TDatabaseManager; inline;
     function ResolveEffectivePolicy(const ACurriculumId,
       AAccessPolicyOverride: string): TAppAccessPolicy;
     procedure ApplyPrerequisiteLocks(var AChapters: TChapterNavItemArray;
       APolicy: TAppAccessPolicy);
+    function CurriculumIdExistsLocked(const ACurriculumId: string): Boolean;
   public
     constructor Create(ADb: TDatabaseManager = nil);
 
@@ -28,6 +31,7 @@ type
     function GetAllCurricula: TCurriculumInfoArray;
     function GetCurriculumById(const ACurriculumId: string;
       out AInfo: TCurriculumInfo): Boolean;
+    function CurriculumExists(const ACurriculumId: string): Boolean;
 
     { Bab & Unit Latihan }
     function GetChaptersByCurriculum(const ACurriculumId: string): TChapterInfoArray;
@@ -55,6 +59,37 @@ type
     { Ringkasan progres keseluruhan kurikulum untuk bilah progres Panel Kiri }
     function GetCurriculumProgressStats(const ACurriculumId: string;
       out ATotalRequired, APassedRequired: Integer): Boolean;
+
+    { Editor Kurikulum: Pemuatan, Normalisasi, Validasi, & Penyimpanan Atomik }
+    function LoadCurriculumBundle(const ACurriculumId: string;
+      out ABundle: TCurriculumBundle): Boolean;
+    procedure NormalizeCurriculumBundle(var ABundle: TCurriculumBundle);
+    function ValidateCurriculumBundle(
+      const ABundle: TCurriculumBundle): TCurriculumValidationResult;
+    function SaveCurriculumBundle(const ABundle: TCurriculumBundle;
+      ACreateBackup: Boolean = False): Boolean;
+    function DeleteCurriculum(const ACurriculumId: string;
+      ADeleteProgress: Boolean = True): Boolean;
+    function DuplicateCurriculum(const ASourceCurriculumId, ANewTitle: string;
+      out ANewCurriculumId: string): Boolean;
+
+    { Utilitas ID & Re-Keying agar tidak bentrok antar-kurikulum }
+    class function SanitizeSlugId(const ARaw, APrefix: string;
+      AMaxLen: Integer = MAX_CURR_ID_LENGTH): string;
+    function GenerateUniqueCurriculumId(const ATitleOrBase: string): string;
+    class procedure ReKeyBundleIds(var ABundle: TCurriculumBundle;
+      const ANewCurriculumId: string);
+
+    { Ekspor & Impor Paket Kurikulum JSON }
+    class function ExportBundleToJson(const ABundle: TCurriculumBundle): string;
+    class function ImportBundleFromJson(const AJsonText: string;
+      out ABundle: TCurriculumBundle; out AError: string): Boolean;
+    function ExportCurriculumToFile(const ACurriculumId,
+      AFilePath: string): Boolean;
+    function ImportCurriculumFromFile(const AFilePath: string;
+      AMode: TCurriculumImportMode; out AImportedCurriculumId: string): Boolean;
+
+    property LastError: string read FLastError;
   end;
 
 { Akses singleton global repositori kurikulum. }
@@ -63,11 +98,110 @@ function CurriculumRepo: TCurriculumRepo;
 implementation
 
 uses
+  Classes,
   DB,
-  SQLDB;
+  SQLDB,
+  fpjson,
+  jsonparser;
 
 var
   GCurriculumRepo: TCurriculumRepo = nil;
+
+function ClampInt(AValue, AMin, AMax: Integer): Integer; inline;
+begin
+  if AValue < AMin then
+    Result := AMin
+  else if AValue > AMax then
+    Result := AMax
+  else
+    Result := AValue;
+end;
+
+function ClampDouble(AValue, AMin, AMax: Double): Double; inline;
+begin
+  if AValue < AMin then
+    Result := AMin
+  else if AValue > AMax then
+    Result := AMax
+  else
+    Result := AValue;
+end;
+
+function IsValidJsonString(const AStr: string): Boolean;
+var
+  Parsed: TJSONData;
+begin
+  Result := False;
+  if Trim(AStr) = '' then
+    Exit;
+  try
+    Parsed := GetJSON(UTF8String(AStr), True);
+    if Parsed <> nil then
+    begin
+      Result := True;
+      Parsed.Free;
+    end;
+  except
+    Result := False;
+  end;
+end;
+
+function ReadFileUtf8(const AFilePath: string; out AText: string): Boolean;
+var
+  FS: TFileStream;
+  Raw: RawByteString;
+  Len: Int64;
+begin
+  Result := False;
+  AText := '';
+  try
+    FS := TFileStream.Create(AFilePath, fmOpenRead or fmShareDenyNone);
+    try
+      Len := FS.Size;
+      if Len > 0 then
+      begin
+        SetLength(Raw, Len);
+        FS.ReadBuffer(Raw[1], Len);
+        if (Length(Raw) >= 3) and (Byte(Raw[1]) = $EF) and
+           (Byte(Raw[2]) = $BB) and (Byte(Raw[3]) = $BF) then
+          Delete(Raw, 1, 3);
+        SetCodePage(Raw, CP_UTF8, False);
+        AText := string(Raw);
+      end;
+    finally
+      FS.Free;
+    end;
+    Result := True;
+  except
+    Result := False;
+  end;
+end;
+
+function WriteFileUtf8NoBom(const AFilePath, AText: string): Boolean;
+var
+  DirPath: string;
+  Utf8Data: UTF8String;
+  FS: TFileStream;
+begin
+  Result := False;
+  try
+    DirPath := ExtractFileDir(AFilePath);
+    if (DirPath <> '') and (not DirectoryExists(DirPath)) then
+      ForceDirectories(DirPath);
+
+    Utf8Data := UTF8String(AText);
+    FS := TFileStream.Create(AFilePath, fmCreate or fmShareDenyWrite);
+    try
+      if Length(Utf8Data) > 0 then
+        FS.WriteBuffer(Utf8Data[1], Length(Utf8Data));
+    finally
+      FS.Free;
+    end;
+    Result := True;
+  except
+    Result := False;
+  end;
+end;
 
 { TCurriculumRepo }
 
@@ -75,6 +209,7 @@ constructor TCurriculumRepo.Create(ADb: TDatabaseManager);
 begin
   inherited Create;
   FDb := ADb;
+  FLastError := '';
 end;
 
 function TCurriculumRepo.GetDb: TDatabaseManager;
@@ -83,6 +218,26 @@ begin
     Result := FDb
   else
     Result := DbMgr;
+end;
+
+function TCurriculumRepo.CurriculumIdExistsLocked(
+  const ACurriculumId: string): Boolean;
+var
+  Q: TSQLQuery;
+begin
+  Result := False;
+  if Trim(ACurriculumId) = '' then
+    Exit;
+
+  Q := GetDb.CreateQuery(True);
+  try
+    Q.SQL.Text := 'SELECT 1 FROM curricula WHERE curriculum_id = :cid LIMIT 1;';
+    Q.ParamByName('cid').AsString := ACurriculumId;
+    Q.Open;
+    Result := not Q.EOF;
+  finally
+    Q.Free;
+  end;
 end;
 
 function TCurriculumRepo.GetAllCurricula: TCurriculumInfoArray;
@@ -181,6 +336,23 @@ begin
     finally
       Q.Free;
     end;
+  finally
+    Mgr.Unlock;
+  end;
+end;
+
+function TCurriculumRepo.CurriculumExists(const ACurriculumId: string): Boolean;
+var
+  Mgr: TDatabaseManager;
+begin
+  Result := False;
+  Mgr := GetDb;
+  if (Mgr = nil) or (not Mgr.Initialized) or (Trim(ACurriculumId) = '') then
+    Exit;
+
+  Mgr.Lock;
+  try
+    Result := CurriculumIdExistsLocked(Trim(ACurriculumId));
   finally
     Mgr.Unlock;
   end;
@@ -905,6 +1077,1074 @@ begin
   end;
 end;
 
+{ ======================== Editor Kurikulum & Persistensi ======================== }
+
+class function TCurriculumRepo.SanitizeSlugId(const ARaw, APrefix: string;
+  AMaxLen: Integer): string;
+var
+  Src: string;
+  I: Integer;
+  C: Char;
+  LastUnderscore: Boolean;
+begin
+  Src := LowerCase(Trim(ARaw));
+  Result := '';
+  LastUnderscore := False;
+
+  for I := 1 to Length(Src) do
+  begin
+    C := Src[I];
+    if C in ['a'..'z', '0'..'9'] then
+    begin
+      Result := Result + C;
+      LastUnderscore := False;
+    end
+    else if (C in ['_', '-', ' ']) and (not LastUnderscore) and (Length(Result) > 0) then
+    begin
+      Result := Result + '_';
+      LastUnderscore := True;
+    end;
+  end;
+
+  while (Length(Result) > 0) and (Result[Length(Result)] = '_') do
+    Delete(Result, Length(Result), 1);
+
+  if Result = '' then
+    Result := APrefix + 'item'
+  else if (APrefix <> '') and (Pos(APrefix, Result) <> 1) then
+    Result := APrefix + Result;
+
+  if (AMaxLen > 0) and (Length(Result) > AMaxLen) then
+  begin
+    SetLength(Result, AMaxLen);
+    while (Length(Result) > 0) and (Result[Length(Result)] = '_') do
+      Delete(Result, Length(Result), 1);
+  end;
+end;
+
+function TCurriculumRepo.GenerateUniqueCurriculumId(
+  const ATitleOrBase: string): string;
+var
+  BaseId, Candidate: string;
+  Counter: Integer;
+  Mgr: TDatabaseManager;
+begin
+  BaseId := SanitizeSlugId(ATitleOrBase, CURR_ID_PREFIX_CUSTOM, MAX_CURR_ID_LENGTH - 6);
+  Mgr := GetDb;
+  if (Mgr = nil) or (not Mgr.Initialized) then
+    Exit(BaseId);
+
+  Mgr.Lock;
+  try
+    Candidate := BaseId;
+    Counter := 2;
+    while CurriculumIdExistsLocked(Candidate) do
+    begin
+      Candidate := BaseId + '_' + IntToStr(Counter);
+      Inc(Counter);
+    end;
+    Result := Candidate;
+  finally
+    Mgr.Unlock;
+  end;
+end;
+
+class procedure TCurriculumRepo.ReKeyBundleIds(var ABundle: TCurriculumBundle;
+  const ANewCurriculumId: string);
+var
+  CurrId, OldChId, NewChId, NewLesId: string;
+  OldChIds, NewChIds: array of string;
+  I, J, K, M: Integer;
+begin
+  CurrId := SanitizeSlugId(ANewCurriculumId, '', MAX_CURR_ID_LENGTH);
+  ABundle.Info.CurriculumId := CurrId;
+
+  SetLength(OldChIds, Length(ABundle.Chapters));
+  SetLength(NewChIds, Length(ABundle.Chapters));
+
+  for I := 0 to High(ABundle.Chapters) do
+  begin
+    OldChIds[I] := ABundle.Chapters[I].Info.ChapterId;
+    NewChId := Format('%s_%s%d', [CurrId, CURR_ID_PREFIX_CHAPTER, I + 1]);
+    if Length(NewChId) > MAX_CURR_ID_LENGTH then
+      NewChId := Copy(NewChId, 1, MAX_CURR_ID_LENGTH);
+    NewChIds[I] := NewChId;
+
+    ABundle.Chapters[I].Info.ChapterId := NewChId;
+    ABundle.Chapters[I].Info.CurriculumId := CurrId;
+    ABundle.Chapters[I].Info.OrderIndex := I + 1;
+  end;
+
+  { Perbarui referensi prerequisite_chapter_id berdasarkan peta ID bab baru }
+  for I := 0 to High(ABundle.Chapters) do
+  begin
+    OldChId := Trim(ABundle.Chapters[I].Info.PrerequisiteChapterId);
+    ABundle.Chapters[I].Info.PrerequisiteChapterId := '';
+    if OldChId <> '' then
+    begin
+      for J := 0 to High(OldChIds) do
+        if (J <> I) and SameText(OldChIds[J], OldChId) then
+        begin
+          ABundle.Chapters[I].Info.PrerequisiteChapterId := NewChIds[J];
+          Break;
+        end;
+    end;
+
+    for J := 0 to High(ABundle.Chapters[I].Lessons) do
+    begin
+      NewLesId := Format('%s_%s%d_%d', [CurrId, CURR_ID_PREFIX_LESSON, I + 1, J + 1]);
+      if Length(NewLesId) > MAX_CURR_ID_LENGTH then
+        NewLesId := Copy(NewLesId, 1, MAX_CURR_ID_LENGTH);
+
+      ABundle.Chapters[I].Lessons[J].Info.LessonId := NewLesId;
+      ABundle.Chapters[I].Lessons[J].Info.ChapterId := ABundle.Chapters[I].Info.ChapterId;
+      ABundle.Chapters[I].Lessons[J].Info.OrderIndex := J + 1;
+
+      for K := 0 to High(ABundle.Chapters[I].Lessons[J].Hints) do
+      begin
+        ABundle.Chapters[I].Lessons[J].Hints[K].LessonId := NewLesId;
+        ABundle.Chapters[I].Lessons[J].Hints[K].HintId :=
+          Format('%s_%s%d', [NewLesId, CURR_ID_PREFIX_HINT,
+            ABundle.Chapters[I].Lessons[J].Hints[K].HintLevel]);
+      end;
+
+      for M := 0 to High(ABundle.Chapters[I].Lessons[J].TestCases) do
+      begin
+        ABundle.Chapters[I].Lessons[J].TestCases[M].LessonId := NewLesId;
+        ABundle.Chapters[I].Lessons[J].TestCases[M].OrderIndex := M + 1;
+        ABundle.Chapters[I].Lessons[J].TestCases[M].TestCaseId :=
+          Format('%s_%s%d', [NewLesId, CURR_ID_PREFIX_TEST, M + 1]);
+      end;
+    end;
+  end;
+end;
+
+function TCurriculumRepo.LoadCurriculumBundle(const ACurriculumId: string;
+  out ABundle: TCurriculumBundle): Boolean;
+var
+  ChList: TChapterInfoArray;
+  LesList: TLessonInfoArray;
+  I, J: Integer;
+begin
+  Result := False;
+  ABundle := Default(TCurriculumBundle);
+  FLastError := '';
+
+  if not GetCurriculumById(ACurriculumId, ABundle.Info) then
+  begin
+    FLastError := 'Curriculum not found: ' + ACurriculumId;
+    Exit;
+  end;
+
+  ChList := GetChaptersByCurriculum(ACurriculumId);
+  SetLength(ABundle.Chapters, Length(ChList));
+
+  for I := 0 to High(ChList) do
+  begin
+    ABundle.Chapters[I].Info := ChList[I];
+    LesList := GetLessonsByChapter(ChList[I].ChapterId);
+    SetLength(ABundle.Chapters[I].Lessons, Length(LesList));
+
+    for J := 0 to High(LesList) do
+    begin
+      ABundle.Chapters[I].Lessons[J].Info := LesList[J];
+      ABundle.Chapters[I].Lessons[J].Hints := GetLessonHints(LesList[J].LessonId, MAX_CURR_HINTS_PER_LESSON);
+      ABundle.Chapters[I].Lessons[J].TestCases := GetTestCasesByLesson(LesList[J].LessonId);
+    end;
+  end;
+
+  Result := True;
+end;
+
+procedure TCurriculumRepo.NormalizeCurriculumBundle(
+  var ABundle: TCurriculumBundle);
+var
+  I, J, K, M, LevelVal, ValidHintCount: Integer;
+  CurrId, ChId, LesId, PrereqId: string;
+  SeenLevels: array[1..3] of Boolean;
+  CleanHints: TLessonHintArray;
+  PrereqValid: Boolean;
+begin
+  ABundle.Info.Title := Trim(ABundle.Info.Title);
+  if Length(ABundle.Info.Title) > MAX_CURR_TITLE_LENGTH then
+    ABundle.Info.Title := Copy(ABundle.Info.Title, 1, MAX_CURR_TITLE_LENGTH);
+
+  CurrId := Trim(ABundle.Info.CurriculumId);
+  if CurrId = '' then
+    CurrId := SanitizeSlugId(ABundle.Info.Title, CURR_ID_PREFIX_CUSTOM, MAX_CURR_ID_LENGTH)
+  else
+    CurrId := SanitizeSlugId(CurrId, '', MAX_CURR_ID_LENGTH);
+  ABundle.Info.CurriculumId := CurrId;
+
+  if Trim(ABundle.Info.Version) = '' then
+    ABundle.Info.Version := DEFAULT_CURR_VERSION;
+
+  for I := 0 to High(ABundle.Chapters) do
+  begin
+    ChId := Trim(ABundle.Chapters[I].Info.ChapterId);
+    if ChId = '' then
+      ChId := Format('%s_%s%d', [CurrId, CURR_ID_PREFIX_CHAPTER, I + 1]);
+    ABundle.Chapters[I].Info.ChapterId := ChId;
+    ABundle.Chapters[I].Info.CurriculumId := CurrId;
+    ABundle.Chapters[I].Info.OrderIndex := I + 1;
+    ABundle.Chapters[I].Info.Title := Trim(ABundle.Chapters[I].Info.Title);
+    ABundle.Chapters[I].Info.MinPassRatio :=
+      ClampDouble(ABundle.Chapters[I].Info.MinPassRatio, 0.0, 1.0);
+  end;
+
+  for I := 0 to High(ABundle.Chapters) do
+  begin
+    ChId := ABundle.Chapters[I].Info.ChapterId;
+
+    { Pastikan prerequisite_chapter_id mengacu ke bab valid di kurikulum ini }
+    PrereqId := Trim(ABundle.Chapters[I].Info.PrerequisiteChapterId);
+    if PrereqId <> '' then
+    begin
+      PrereqValid := False;
+      for J := 0 to High(ABundle.Chapters) do
+        if (J <> I) and SameText(ABundle.Chapters[J].Info.ChapterId, PrereqId) then
+        begin
+          PrereqValid := True;
+          ABundle.Chapters[I].Info.PrerequisiteChapterId := ABundle.Chapters[J].Info.ChapterId;
+          Break;
+        end;
+      if not PrereqValid then
+        ABundle.Chapters[I].Info.PrerequisiteChapterId := '';
+    end;
+
+    for J := 0 to High(ABundle.Chapters[I].Lessons) do
+    begin
+      LesId := Trim(ABundle.Chapters[I].Lessons[J].Info.LessonId);
+      if LesId = '' then
+        LesId := Format('%s_%s%d_%d', [CurrId, CURR_ID_PREFIX_LESSON, I + 1, J + 1]);
+
+      ABundle.Chapters[I].Lessons[J].Info.LessonId := LesId;
+      ABundle.Chapters[I].Lessons[J].Info.ChapterId := ChId;
+      ABundle.Chapters[I].Lessons[J].Info.OrderIndex := J + 1;
+      ABundle.Chapters[I].Lessons[J].Info.Title := Trim(ABundle.Chapters[I].Lessons[J].Info.Title);
+      ABundle.Chapters[I].Lessons[J].Info.DefaultTimeoutMs :=
+        ClampInt(ABundle.Chapters[I].Lessons[J].Info.DefaultTimeoutMs,
+          MIN_TEST_TIMEOUT_MS, MAX_TEST_TIMEOUT_MS);
+      if ABundle.Chapters[I].Lessons[J].Info.UnlockSolutionAfterAttempts < 0 then
+        ABundle.Chapters[I].Lessons[J].Info.UnlockSolutionAfterAttempts := 0;
+
+      { Normalisasi petunjuk: maksimal 3 level unik (1..3) dengan teks non-kosong }
+      FillChar(SeenLevels, SizeOf(SeenLevels), 0);
+      CleanHints := nil;
+      ValidHintCount := 0;
+      SetLength(CleanHints, MAX_CURR_HINTS_PER_LESSON);
+
+      for K := 0 to High(ABundle.Chapters[I].Lessons[J].Hints) do
+      begin
+        if Trim(ABundle.Chapters[I].Lessons[J].Hints[K].HintText) = '' then
+          Continue;
+        LevelVal := ClampInt(ABundle.Chapters[I].Lessons[J].Hints[K].HintLevel, 1, 3);
+        if SeenLevels[LevelVal] then
+          Continue;
+        SeenLevels[LevelVal] := True;
+
+        CleanHints[ValidHintCount] := ABundle.Chapters[I].Lessons[J].Hints[K];
+        CleanHints[ValidHintCount].LessonId := LesId;
+        CleanHints[ValidHintCount].HintLevel := LevelVal;
+        if Trim(CleanHints[ValidHintCount].HintId) = '' then
+          CleanHints[ValidHintCount].HintId :=
+            Format('%s_%s%d', [LesId, CURR_ID_PREFIX_HINT, LevelVal]);
+        Inc(ValidHintCount);
+      end;
+      SetLength(CleanHints, ValidHintCount);
+      ABundle.Chapters[I].Lessons[J].Hints := CleanHints;
+
+      { Normalisasi kasus uji }
+      for M := 0 to High(ABundle.Chapters[I].Lessons[J].TestCases) do
+      begin
+        if Trim(ABundle.Chapters[I].Lessons[J].TestCases[M].TestCaseId) = '' then
+          ABundle.Chapters[I].Lessons[J].TestCases[M].TestCaseId :=
+            Format('%s_%s%d', [LesId, CURR_ID_PREFIX_TEST, M + 1]);
+        ABundle.Chapters[I].Lessons[J].TestCases[M].LessonId := LesId;
+        ABundle.Chapters[I].Lessons[J].TestCases[M].OrderIndex := M + 1;
+        ABundle.Chapters[I].Lessons[J].TestCases[M].Title :=
+          Trim(ABundle.Chapters[I].Lessons[J].TestCases[M].Title);
+        ABundle.Chapters[I].Lessons[J].TestCases[M].Weight :=
+          ClampInt(ABundle.Chapters[I].Lessons[J].TestCases[M].Weight,
+            0, MAX_CURR_TEST_WEIGHT);
+        if ABundle.Chapters[I].Lessons[J].TestCases[M].TimeoutMs > 0 then
+          ABundle.Chapters[I].Lessons[J].TestCases[M].TimeoutMs :=
+            ClampInt(ABundle.Chapters[I].Lessons[J].TestCases[M].TimeoutMs,
+              MIN_TEST_TIMEOUT_MS, MAX_TEST_TIMEOUT_MS)
+        else
+          ABundle.Chapters[I].Lessons[J].TestCases[M].TimeoutMs := 0;
+        if Trim(ABundle.Chapters[I].Lessons[J].TestCases[M].ConfigJson) = '' then
+          ABundle.Chapters[I].Lessons[J].TestCases[M].ConfigJson := '{}';
+      end;
+    end;
+  end;
+end;
+
+function TCurriculumRepo.ValidateCurriculumBundle(
+  const ABundle: TCurriculumBundle): TCurriculumValidationResult;
+var
+  ChIds, LesIds, TcIds: TStringList;
+  I, J, M: Integer;
+  Ch: TChapterDraft;
+  Les: TLessonDraft;
+  TC: TTestCaseDef;
+begin
+  Result := Default(TCurriculumValidationResult);
+
+  if Trim(ABundle.Info.CurriculumId) = '' then
+  begin
+    Result.ErrorMessage := 'ID kurikulum tidak boleh kosong.';
+    Exit;
+  end;
+
+  if Trim(ABundle.Info.Title) = '' then
+  begin
+    Result.ErrorMessage := 'Judul kurikulum tidak boleh kosong.';
+    Exit;
+  end;
+
+  if Length(ABundle.Chapters) = 0 then
+  begin
+    Result.ErrorMessage := 'Kurikulum harus memiliki minimal satu bab.';
+    Exit;
+  end;
+
+  ChIds := TStringList.Create;
+  LesIds := TStringList.Create;
+  TcIds := TStringList.Create;
+  try
+    ChIds.Sorted := True;
+    ChIds.Duplicates := dupError;
+    LesIds.Sorted := True;
+    LesIds.Duplicates := dupError;
+    TcIds.Sorted := True;
+    TcIds.Duplicates := dupError;
+
+    for I := 0 to High(ABundle.Chapters) do
+    begin
+      Ch := ABundle.Chapters[I];
+      if Trim(Ch.Info.ChapterId) = '' then
+      begin
+        Result.ErrorMessage := Format('Bab #%d belum memiliki ID.', [I + 1]);
+        Exit;
+      end;
+      if Trim(Ch.Info.Title) = '' then
+      begin
+        Result.ErrorMessage := Format('Judul Bab #%d tidak boleh kosong.', [I + 1]);
+        Exit;
+      end;
+
+      try
+        ChIds.Add(LowerCase(Trim(Ch.Info.ChapterId)));
+      except
+        Result.ErrorMessage := 'ID bab duplikat: ' + Ch.Info.ChapterId;
+        Exit;
+      end;
+
+      if Length(Ch.Lessons) = 0 then
+      begin
+        if Result.WarningMessage <> '' then
+          Result.WarningMessage := Result.WarningMessage + LineEnding;
+        Result.WarningMessage := Result.WarningMessage +
+          Format('Bab "%s" belum memiliki unit latihan.', [Ch.Info.Title]);
+      end;
+
+      for J := 0 to High(Ch.Lessons) do
+      begin
+        Les := Ch.Lessons[J];
+        if Trim(Les.Info.LessonId) = '' then
+        begin
+          Result.ErrorMessage := Format('Latihan #%d pada bab "%s" belum memiliki ID.',
+            [J + 1, Ch.Info.Title]);
+          Exit;
+        end;
+        if Trim(Les.Info.Title) = '' then
+        begin
+          Result.ErrorMessage := Format('Judul latihan #%d pada bab "%s" tidak boleh kosong.',
+            [J + 1, Ch.Info.Title]);
+          Exit;
+        end;
+
+        try
+          LesIds.Add(LowerCase(Trim(Les.Info.LessonId)));
+        except
+          Result.ErrorMessage := 'ID latihan duplikat: ' + Les.Info.LessonId;
+          Exit;
+        end;
+
+        for M := 0 to High(Les.TestCases) do
+        begin
+          TC := Les.TestCases[M];
+          if Trim(TC.TestCaseId) = '' then
+          begin
+            Result.ErrorMessage := Format('Kasus uji #%d pada latihan "%s" belum memiliki ID.',
+              [M + 1, Les.Info.Title]);
+            Exit;
+          end;
+          if Trim(TC.Title) = '' then
+          begin
+            Result.ErrorMessage := Format('Judul kasus uji #%d pada latihan "%s" tidak boleh kosong.',
+              [M + 1, Les.Info.Title]);
+            Exit;
+          end;
+          if not IsValidJsonString(TC.ConfigJson) then
+          begin
+            Result.ErrorMessage := Format('JSON konfigurasi tidak valid pada kasus uji "%s" (latihan "%s").',
+              [TC.Title, Les.Info.Title]);
+            Exit;
+          end;
+
+          try
+            TcIds.Add(LowerCase(Trim(TC.TestCaseId)));
+          except
+            Result.ErrorMessage := 'ID kasus uji duplikat: ' + TC.TestCaseId;
+            Exit;
+          end;
+        end;
+      end;
+    end;
+
+    Result.IsValid := True;
+  finally
+    TcIds.Free;
+    LesIds.Free;
+    ChIds.Free;
+  end;
+end;
+
+function TCurriculumRepo.SaveCurriculumBundle(const ABundle: TCurriculumBundle;
+  ACreateBackup: Boolean): Boolean;
+var
+  Mgr: TDatabaseManager;
+  Work: TCurriculumBundle;
+  ValRes: TCurriculumValidationResult;
+  Q: TSQLQuery;
+  NowIso, CreatedIso, BackupPath: string;
+  Existed: Boolean;
+  I, J, K, M: Integer;
+  Ch: TChapterDraft;
+  Les: TLessonDraft;
+  H: TLessonHint;
+  TC: TTestCaseDef;
+begin
+  Result := False;
+  FLastError := '';
+
+  Mgr := GetDb;
+  if (Mgr = nil) or (not Mgr.Initialized) then
+  begin
+    FLastError := 'Database is not initialized.';
+    Exit;
+  end;
+
+  Work := ABundle;
+  NormalizeCurriculumBundle(Work);
+  ValRes := ValidateCurriculumBundle(Work);
+  if not ValRes.IsValid then
+  begin
+    FLastError := ValRes.ErrorMessage;
+    Exit;
+  end;
+
+  if ACreateBackup then
+    Mgr.BackupCurriculumDb(BackupPath);
+
+  NowIso := NowUtcIso8601;
+  CreatedIso := Trim(Work.Info.CreatedAt);
+  if CreatedIso = '' then
+    CreatedIso := NowIso;
+
+  Mgr.Lock;
+  try
+    Existed := CurriculumIdExistsLocked(Work.Info.CurriculumId);
+    Mgr.BeginTransaction(True);
+    try
+      Q := Mgr.CreateQuery(True);
+      try
+        { 1. Upsert baris curricula }
+        Q.SQL.Text :=
+          'INSERT INTO curricula (' +
+          '  curriculum_id, title, description, version, author, ' +
+          '  access_policy, created_at, updated_at' +
+          ') VALUES (' +
+          '  :cid, :title, :desc, :ver, :author, :policy, :created_at, :updated_at' +
+          ') ON CONFLICT(curriculum_id) DO UPDATE SET ' +
+          '  title = excluded.title,' +
+          '  description = excluded.description,' +
+          '  version = excluded.version,' +
+          '  author = excluded.author,' +
+          '  access_policy = excluded.access_policy,' +
+          '  updated_at = excluded.updated_at;';
+        Q.ParamByName('cid').AsString := Work.Info.CurriculumId;
+        Q.ParamByName('title').AsString := Work.Info.Title;
+        Q.ParamByName('desc').AsString := Work.Info.Description;
+        Q.ParamByName('ver').AsString := Work.Info.Version;
+        Q.ParamByName('author').AsString := Work.Info.Author;
+        Q.ParamByName('policy').AsString := AccessPolicyToStr(Work.Info.AccessPolicy);
+        Q.ParamByName('created_at').AsString := CreatedIso;
+        Q.ParamByName('updated_at').AsString := NowIso;
+        Q.ExecSQL;
+
+        { 2. Hapus bab lama agar seluruh anak (lessons, hints, test_cases) tergantikan bersih via CASCADE }
+        if Existed then
+        begin
+          Q.SQL.Text := 'DELETE FROM chapters WHERE curriculum_id = :cid;';
+          Q.ParamByName('cid').AsString := Work.Info.CurriculumId;
+          Q.ExecSQL;
+        end;
+
+        { 3. Sisipkan seluruh bab tahap 1 (prerequisite_chapter_id = NULL dahulu agar bebas urutan FK) }
+        Q.SQL.Text :=
+          'INSERT INTO chapters (' +
+          '  chapter_id, curriculum_id, order_index, title, summary, ' +
+          '  prerequisite_chapter_id, min_pass_ratio' +
+          ') VALUES (' +
+          '  :chid, :cid, :ord, :title, :summary, NULL, :ratio' +
+          ');';
+        for I := 0 to High(Work.Chapters) do
+        begin
+          Ch := Work.Chapters[I];
+          Q.ParamByName('chid').AsString := Ch.Info.ChapterId;
+          Q.ParamByName('cid').AsString := Work.Info.CurriculumId;
+          Q.ParamByName('ord').AsInteger := Ch.Info.OrderIndex;
+          Q.ParamByName('title').AsString := Ch.Info.Title;
+          Q.ParamByName('summary').AsString := Ch.Info.Summary;
+          Q.ParamByName('ratio').AsFloat := Ch.Info.MinPassRatio;
+          Q.ExecSQL;
+        end;
+
+        { 4. Perbarui prerequisite_chapter_id tahap 2 }
+        Q.SQL.Text :=
+          'UPDATE chapters SET prerequisite_chapter_id = :prereq ' +
+          'WHERE chapter_id = :chid;';
+        for I := 0 to High(Work.Chapters) do
+        begin
+          Ch := Work.Chapters[I];
+          if Trim(Ch.Info.PrerequisiteChapterId) <> '' then
+          begin
+            Q.ParamByName('prereq').AsString := Ch.Info.PrerequisiteChapterId;
+            Q.ParamByName('chid').AsString := Ch.Info.ChapterId;
+            Q.ExecSQL;
+          end;
+        end;
+
+        { 5. Sisipkan seluruh unit latihan, petunjuk, dan kasus uji }
+        for I := 0 to High(Work.Chapters) do
+        begin
+          Ch := Work.Chapters[I];
+          for J := 0 to High(Ch.Lessons) do
+          begin
+            Les := Ch.Lessons[J];
+
+            Q.SQL.Text :=
+              'INSERT INTO lessons (' +
+              '  lesson_id, chapter_id, order_index, title, lesson_type, ' +
+              '  instruction_md, starter_code, solution_code, ' +
+              '  default_timeout_ms, is_required, unlock_solution_after_attempts' +
+              ') VALUES (' +
+              '  :lid, :chid, :ord, :title, :ltype, :instr, :starter, :solution, ' +
+              '  :timeout_ms, :is_req, :unlock_after' +
+              ');';
+            Q.ParamByName('lid').AsString := Les.Info.LessonId;
+            Q.ParamByName('chid').AsString := Ch.Info.ChapterId;
+            Q.ParamByName('ord').AsInteger := Les.Info.OrderIndex;
+            Q.ParamByName('title').AsString := Les.Info.Title;
+            Q.ParamByName('ltype').AsString := LessonTypeToStr(Les.Info.LessonType);
+            Q.ParamByName('instr').AsString := Les.Info.InstructionMd;
+            Q.ParamByName('starter').AsString := Les.Info.StarterCode;
+            Q.ParamByName('solution').AsString := Les.Info.SolutionCode;
+            Q.ParamByName('timeout_ms').AsInteger := Les.Info.DefaultTimeoutMs;
+            if Les.Info.IsRequired then
+              Q.ParamByName('is_req').AsInteger := 1
+            else
+              Q.ParamByName('is_req').AsInteger := 0;
+            Q.ParamByName('unlock_after').AsInteger := Les.Info.UnlockSolutionAfterAttempts;
+            Q.ExecSQL;
+
+            if Length(Les.Hints) > 0 then
+            begin
+              Q.SQL.Text :=
+                'INSERT INTO lesson_hints (hint_id, lesson_id, hint_level, hint_text) ' +
+                'VALUES (:hid, :lid, :lvl, :htext);';
+              for K := 0 to High(Les.Hints) do
+              begin
+                H := Les.Hints[K];
+                Q.ParamByName('hid').AsString := H.HintId;
+                Q.ParamByName('lid').AsString := Les.Info.LessonId;
+                Q.ParamByName('lvl').AsInteger := H.HintLevel;
+                Q.ParamByName('htext').AsString := H.HintText;
+                Q.ExecSQL;
+              end;
+            end;
+
+            if Length(Les.TestCases) > 0 then
+            begin
+              Q.SQL.Text :=
+                'INSERT INTO test_cases (' +
+                '  test_case_id, lesson_id, order_index, title, test_type, ' +
+                '  is_hidden, is_required, weight, timeout_ms, failure_hint, config_json' +
+                ') VALUES (' +
+                '  :tcid, :lid, :ord, :title, :ttype, :hidden, :req, ' +
+                '  :weight, :timeout_ms, :fhint, :cfg_json' +
+                ');';
+              for M := 0 to High(Les.TestCases) do
+              begin
+                TC := Les.TestCases[M];
+                Q.ParamByName('tcid').AsString := TC.TestCaseId;
+                Q.ParamByName('lid').AsString := Les.Info.LessonId;
+                Q.ParamByName('ord').AsInteger := TC.OrderIndex;
+                Q.ParamByName('title').AsString := TC.Title;
+                Q.ParamByName('ttype').AsString := TestTypeToStr(TC.TestType);
+                if TC.IsHidden then
+                  Q.ParamByName('hidden').AsInteger := 1
+                else
+                  Q.ParamByName('hidden').AsInteger := 0;
+                if TC.IsRequired then
+                  Q.ParamByName('req').AsInteger := 1
+                else
+                  Q.ParamByName('req').AsInteger := 0;
+                Q.ParamByName('weight').AsInteger := TC.Weight;
+                if TC.TimeoutMs > 0 then
+                  Q.ParamByName('timeout_ms').AsInteger := TC.TimeoutMs
+                else
+                  Q.ParamByName('timeout_ms').Clear;
+                Q.ParamByName('fhint').AsString := TC.FailureHint;
+                Q.ParamByName('cfg_json').AsString := TC.ConfigJson;
+                Q.ExecSQL;
+              end;
+            end;
+          end;
+        end;
+      finally
+        Q.Free;
+      end;
+
+      Mgr.CommitTransaction(True);
+      Result := True;
+    except
+      on E: Exception do
+      begin
+        Mgr.RollbackTransaction(True);
+        FLastError := E.Message;
+        Result := False;
+      end;
+    end;
+  finally
+    Mgr.Unlock;
+  end;
+
+  if Result then
+  begin
+    Mgr.CheckpointCurriculum;
+    if Existed then
+      Mgr.CleanupOrphanedProgress;
+  end;
+end;
+
+function TCurriculumRepo.DeleteCurriculum(const ACurriculumId: string;
+  ADeleteProgress: Boolean): Boolean;
+var
+  Mgr: TDatabaseManager;
+  Q: TSQLQuery;
+  CleanId: string;
+begin
+  Result := False;
+  FLastError := '';
+  CleanId := Trim(ACurriculumId);
+  if CleanId = '' then
+  begin
+    FLastError := 'Curriculum ID is empty.';
+    Exit;
+  end;
+
+  Mgr := GetDb;
+  if (Mgr = nil) or (not Mgr.Initialized) then
+  begin
+    FLastError := 'Database is not initialized.';
+    Exit;
+  end;
+
+  Mgr.Lock;
+  try
+    Mgr.BeginTransaction(True);
+    try
+      Q := Mgr.CreateQuery(True);
+      try
+        Q.SQL.Text := 'DELETE FROM curricula WHERE curriculum_id = :cid;';
+        Q.ParamByName('cid').AsString := CleanId;
+        Q.ExecSQL;
+      finally
+        Q.Free;
+      end;
+      Mgr.CommitTransaction(True);
+      Result := True;
+    except
+      on E: Exception do
+      begin
+        Mgr.RollbackTransaction(True);
+        FLastError := E.Message;
+        Result := False;
+      end;
+    end;
+  finally
+    Mgr.Unlock;
+  end;
+
+  if Result then
+  begin
+    Mgr.CheckpointCurriculum;
+    if ADeleteProgress then
+      Mgr.DeleteProgressForCurriculum(CleanId);
+  end;
+end;
+
+function TCurriculumRepo.DuplicateCurriculum(const ASourceCurriculumId,
+  ANewTitle: string; out ANewCurriculumId: string): Boolean;
+var
+  Bundle: TCurriculumBundle;
+  TargetTitle: string;
+begin
+  Result := False;
+  ANewCurriculumId := '';
+  FLastError := '';
+
+  if not LoadCurriculumBundle(ASourceCurriculumId, Bundle) then
+    Exit;
+
+  TargetTitle := Trim(ANewTitle);
+  if TargetTitle = '' then
+    TargetTitle := Bundle.Info.Title + ' (Copy)';
+
+  ANewCurriculumId := GenerateUniqueCurriculumId(TargetTitle);
+  Bundle.Info.Title := TargetTitle;
+  Bundle.Info.CreatedAt := NowUtcIso8601;
+  Bundle.Info.UpdatedAt := Bundle.Info.CreatedAt;
+  ReKeyBundleIds(Bundle, ANewCurriculumId);
+
+  Result := SaveCurriculumBundle(Bundle, False);
+end;
+
+{ ======================== Ekspor & Impor JSON ======================== }
+
+class function TCurriculumRepo.ExportBundleToJson(
+  const ABundle: TCurriculumBundle): string;
+var
+  RootObj, CurrObj, ChObj, LesObj, HObj, TcObj: TJSONObject;
+  ChArr, LesArr, HArr, TcArr: TJSONArray;
+  I, J, K, M: Integer;
+  Ch: TChapterDraft;
+  Les: TLessonDraft;
+  H: TLessonHint;
+  TC: TTestCaseDef;
+begin
+  RootObj := TJSONObject.Create;
+  try
+    RootObj.Add('schema_version', CURR_EXPORT_SCHEMA_VER);
+    RootObj.Add('exported_at', NowUtcIso8601);
+
+    CurrObj := TJSONObject.Create;
+    CurrObj.Add('curriculum_id', ABundle.Info.CurriculumId);
+    CurrObj.Add('title', ABundle.Info.Title);
+    CurrObj.Add('description', ABundle.Info.Description);
+    CurrObj.Add('version', ABundle.Info.Version);
+    CurrObj.Add('author', ABundle.Info.Author);
+    CurrObj.Add('access_policy', AccessPolicyToStr(ABundle.Info.AccessPolicy));
+
+    ChArr := TJSONArray.Create;
+    for I := 0 to High(ABundle.Chapters) do
+    begin
+      Ch := ABundle.Chapters[I];
+      ChObj := TJSONObject.Create;
+      ChObj.Add('chapter_id', Ch.Info.ChapterId);
+      ChObj.Add('order_index', Ch.Info.OrderIndex);
+      ChObj.Add('title', Ch.Info.Title);
+      ChObj.Add('summary', Ch.Info.Summary);
+      ChObj.Add('prerequisite_chapter_id', Ch.Info.PrerequisiteChapterId);
+      ChObj.Add('min_pass_ratio', Ch.Info.MinPassRatio);
+
+      LesArr := TJSONArray.Create;
+      for J := 0 to High(Ch.Lessons) do
+      begin
+        Les := Ch.Lessons[J];
+        LesObj := TJSONObject.Create;
+        LesObj.Add('lesson_id', Les.Info.LessonId);
+        LesObj.Add('order_index', Les.Info.OrderIndex);
+        LesObj.Add('title', Les.Info.Title);
+        LesObj.Add('lesson_type', LessonTypeToStr(Les.Info.LessonType));
+        LesObj.Add('instruction_md', Les.Info.InstructionMd);
+        LesObj.Add('starter_code', Les.Info.StarterCode);
+        LesObj.Add('solution_code', Les.Info.SolutionCode);
+        LesObj.Add('default_timeout_ms', Les.Info.DefaultTimeoutMs);
+        LesObj.Add('is_required', Les.Info.IsRequired);
+        LesObj.Add('unlock_solution_after_attempts', Les.Info.UnlockSolutionAfterAttempts);
+
+        HArr := TJSONArray.Create;
+        for K := 0 to High(Les.Hints) do
+        begin
+          H := Les.Hints[K];
+          HObj := TJSONObject.Create;
+          HObj.Add('hint_id', H.HintId);
+          HObj.Add('hint_level', H.HintLevel);
+          HObj.Add('hint_text', H.HintText);
+          HArr.Add(HObj);
+        end;
+        LesObj.Add('hints', HArr);
+
+        TcArr := TJSONArray.Create;
+        for M := 0 to High(Les.TestCases) do
+        begin
+          TC := Les.TestCases[M];
+          TcObj := TJSONObject.Create;
+          TcObj.Add('test_case_id', TC.TestCaseId);
+          TcObj.Add('order_index', TC.OrderIndex);
+          TcObj.Add('title', TC.Title);
+          TcObj.Add('test_type', TestTypeToStr(TC.TestType));
+          TcObj.Add('is_hidden', TC.IsHidden);
+          TcObj.Add('is_required', TC.IsRequired);
+          TcObj.Add('weight', TC.Weight);
+          TcObj.Add('timeout_ms', TC.TimeoutMs);
+          TcObj.Add('failure_hint', TC.FailureHint);
+          TcObj.Add('config_json', TC.ConfigJson);
+          TcArr.Add(TcObj);
+        end;
+        LesObj.Add('test_cases', TcArr);
+        LesArr.Add(LesObj);
+      end;
+
+      ChObj.Add('lessons', LesArr);
+      ChArr.Add(ChObj);
+    end;
+
+    CurrObj.Add('chapters', ChArr);
+    RootObj.Add('curriculum', CurrObj);
+    Result := RootObj.FormatJSON([], 2);
+  finally
+    RootObj.Free;
+  end;
+end;
+
+class function TCurriculumRepo.ImportBundleFromJson(const AJsonText: string;
+  out ABundle: TCurriculumBundle; out AError: string): Boolean;
+var
+  Parsed, CfgNode: TJSONData;
+  RootObj, CurrObj, ChObj, LesObj, HObj, TcObj: TJSONObject;
+  ChArr, LesArr, HArr, TcArr: TJSONArray;
+  I, J, K, M: Integer;
+begin
+  Result := False;
+  ABundle := Default(TCurriculumBundle);
+  AError := '';
+
+  if Trim(AJsonText) = '' then
+  begin
+    AError := 'Konten JSON kosong.';
+    Exit;
+  end;
+
+  try
+    Parsed := GetJSON(UTF8String(AJsonText), True);
+    if (Parsed = nil) or (Parsed.JSONType <> jtObject) then
+    begin
+      if Parsed <> nil then Parsed.Free;
+      AError := 'Format JSON tidak valid (root bukan objek).';
+      Exit;
+    end;
+
+    try
+      RootObj := TJSONObject(Parsed);
+      if (RootObj.Find('curriculum') <> nil) and
+         (RootObj.Find('curriculum').JSONType = jtObject) then
+        CurrObj := TJSONObject(RootObj.Find('curriculum'))
+      else
+        CurrObj := RootObj;
+
+      InitDefaultCurriculumInfo(ABundle.Info, CurrObj.Get('curriculum_id', ''));
+      ABundle.Info.Title := CurrObj.Get('title', '');
+      ABundle.Info.Description := CurrObj.Get('description', '');
+      ABundle.Info.Version := CurrObj.Get('version', DEFAULT_CURR_VERSION);
+      ABundle.Info.Author := CurrObj.Get('author', '');
+      ABundle.Info.AccessPolicy := StrToAccessPolicy(CurrObj.Get('access_policy', ACCESS_FREE));
+
+      ChArr := CurrObj.Find('chapters', jtArray) as TJSONArray;
+      if ChArr <> nil then
+      begin
+        SetLength(ABundle.Chapters, ChArr.Count);
+        for I := 0 to ChArr.Count - 1 do
+        begin
+          if ChArr.Items[I].JSONType <> jtObject then
+            Continue;
+          ChObj := TJSONObject(ChArr.Items[I]);
+          InitDefaultChapterDraft(ABundle.Chapters[I], ABundle.Info.CurriculumId, I + 1);
+          ABundle.Chapters[I].Info.ChapterId := ChObj.Get('chapter_id', '');
+          ABundle.Chapters[I].Info.OrderIndex := ChObj.Get('order_index', I + 1);
+          ABundle.Chapters[I].Info.Title := ChObj.Get('title', '');
+          ABundle.Chapters[I].Info.Summary := ChObj.Get('summary', '');
+          ABundle.Chapters[I].Info.PrerequisiteChapterId := ChObj.Get('prerequisite_chapter_id', '');
+          ABundle.Chapters[I].Info.MinPassRatio := ChObj.Get('min_pass_ratio', DEFAULT_CURR_MIN_PASS_RATIO);
+
+          LesArr := ChObj.Find('lessons', jtArray) as TJSONArray;
+          if LesArr <> nil then
+          begin
+            SetLength(ABundle.Chapters[I].Lessons, LesArr.Count);
+            for J := 0 to LesArr.Count - 1 do
+            begin
+              if LesArr.Items[J].JSONType <> jtObject then
+                Continue;
+              LesObj := TJSONObject(LesArr.Items[J]);
+              InitDefaultLessonDraft(ABundle.Chapters[I].Lessons[J],
+                ABundle.Chapters[I].Info.ChapterId, J + 1);
+              ABundle.Chapters[I].Lessons[J].Info.LessonId := LesObj.Get('lesson_id', '');
+              ABundle.Chapters[I].Lessons[J].Info.OrderIndex := LesObj.Get('order_index', J + 1);
+              ABundle.Chapters[I].Lessons[J].Info.Title := LesObj.Get('title', '');
+              ABundle.Chapters[I].Lessons[J].Info.LessonType :=
+                StrToLessonType(LesObj.Get('lesson_type', LESSON_TYPE_EXERCISE));
+              ABundle.Chapters[I].Lessons[J].Info.InstructionMd := LesObj.Get('instruction_md', '');
+              ABundle.Chapters[I].Lessons[J].Info.StarterCode := LesObj.Get('starter_code', '');
+              ABundle.Chapters[I].Lessons[J].Info.SolutionCode := LesObj.Get('solution_code', '');
+              ABundle.Chapters[I].Lessons[J].Info.DefaultTimeoutMs :=
+                LesObj.Get('default_timeout_ms', DEFAULT_TEST_TIMEOUT_MS);
+              ABundle.Chapters[I].Lessons[J].Info.IsRequired := LesObj.Get('is_required', True);
+              ABundle.Chapters[I].Lessons[J].Info.UnlockSolutionAfterAttempts :=
+                LesObj.Get('unlock_solution_after_attempts', DEFAULT_CURR_UNLOCK_AFTER);
+
+              HArr := LesObj.Find('hints', jtArray) as TJSONArray;
+              if HArr <> nil then
+              begin
+                SetLength(ABundle.Chapters[I].Lessons[J].Hints, HArr.Count);
+                for K := 0 to HArr.Count - 1 do
+                begin
+                  if HArr.Items[K].JSONType <> jtObject then
+                    Continue;
+                  HObj := TJSONObject(HArr.Items[K]);
+                  ABundle.Chapters[I].Lessons[J].Hints[K].HintId := HObj.Get('hint_id', '');
+                  ABundle.Chapters[I].Lessons[J].Hints[K].LessonId :=
+                    ABundle.Chapters[I].Lessons[J].Info.LessonId;
+                  ABundle.Chapters[I].Lessons[J].Hints[K].HintLevel :=
+                    HObj.Get('hint_level', K + 1);
+                  ABundle.Chapters[I].Lessons[J].Hints[K].HintText :=
+                    HObj.Get('hint_text', '');
+                end;
+              end;
+
+              TcArr := LesObj.Find('test_cases', jtArray) as TJSONArray;
+              if TcArr <> nil then
+              begin
+                SetLength(ABundle.Chapters[I].Lessons[J].TestCases, TcArr.Count);
+                for M := 0 to TcArr.Count - 1 do
+                begin
+                  if TcArr.Items[M].JSONType <> jtObject then
+                    Continue;
+                  TcObj := TJSONObject(TcArr.Items[M]);
+                  InitDefaultTestCaseDef(ABundle.Chapters[I].Lessons[J].TestCases[M],
+                    ABundle.Chapters[I].Lessons[J].Info.LessonId, M + 1);
+                  ABundle.Chapters[I].Lessons[J].TestCases[M].TestCaseId :=
+                    TcObj.Get('test_case_id', '');
+                  ABundle.Chapters[I].Lessons[J].TestCases[M].OrderIndex :=
+                    TcObj.Get('order_index', M + 1);
+                  ABundle.Chapters[I].Lessons[J].TestCases[M].Title :=
+                    TcObj.Get('title', '');
+                  ABundle.Chapters[I].Lessons[J].TestCases[M].TestType :=
+                    StrToTestType(TcObj.Get('test_type', TEST_TYPE_OUTPUT_MATCH));
+                  ABundle.Chapters[I].Lessons[J].TestCases[M].IsHidden :=
+                    TcObj.Get('is_hidden', False);
+                  ABundle.Chapters[I].Lessons[J].TestCases[M].IsRequired :=
+                    TcObj.Get('is_required', True);
+                  ABundle.Chapters[I].Lessons[J].TestCases[M].Weight :=
+                    TcObj.Get('weight', DEFAULT_CURR_TEST_WEIGHT);
+                  ABundle.Chapters[I].Lessons[J].TestCases[M].TimeoutMs :=
+                    TcObj.Get('timeout_ms', 0);
+                  ABundle.Chapters[I].Lessons[J].TestCases[M].FailureHint :=
+                    TcObj.Get('failure_hint', '');
+
+                  CfgNode := TcObj.Find('config_json');
+                  if CfgNode = nil then
+                    CfgNode := TcObj.Find('config');
+                  if CfgNode <> nil then
+                  begin
+                    if CfgNode.JSONType = jtString then
+                      ABundle.Chapters[I].Lessons[J].TestCases[M].ConfigJson := CfgNode.AsString
+                    else
+                      ABundle.Chapters[I].Lessons[J].TestCases[M].ConfigJson := CfgNode.AsJSON;
+                  end;
+                end;
+              end;
+            end;
+          end;
+        end;
+      end;
+
+      Result := True;
+    finally
+      Parsed.Free;
+    end;
+  except
+    on E: Exception do
+    begin
+      AError := 'Gagal mengurai JSON kurikulum: ' + E.Message;
+      Result := False;
+    end;
+  end;
+end;
+
+function TCurriculumRepo.ExportCurriculumToFile(const ACurriculumId,
+  AFilePath: string): Boolean;
+var
+  Bundle: TCurriculumBundle;
+  JsonText: string;
+begin
+  Result := False;
+  FLastError := '';
+
+  if not LoadCurriculumBundle(ACurriculumId, Bundle) then
+    Exit;
+
+  JsonText := ExportBundleToJson(Bundle);
+  if not WriteFileUtf8NoBom(AFilePath, JsonText) then
+  begin
+    FLastError := 'Gagal menulis berkas ekspor: ' + AFilePath;
+    Exit;
+  end;
+
+  Result := True;
+end;
+
+function TCurriculumRepo.ImportCurriculumFromFile(const AFilePath: string;
+  AMode: TCurriculumImportMode; out AImportedCurriculumId: string): Boolean;
+var
+  JsonText, ParseErr, NewId: string;
+  Bundle: TCurriculumBundle;
+begin
+  Result := False;
+  AImportedCurriculumId := '';
+  FLastError := '';
+
+  if not ReadFileUtf8(AFilePath, JsonText) then
+  begin
+    FLastError := 'Gagal membaca berkas JSON: ' + AFilePath;
+    Exit;
+  end;
+
+  if not ImportBundleFromJson(JsonText, Bundle, ParseErr) then
+  begin
+    FLastError := ParseErr;
+    Exit;
+  end;
+
+  NormalizeCurriculumBundle(Bundle);
+
+  if (AMode = cimMerge) and CurriculumExists(Bundle.Info.CurriculumId) then
+  begin
+    NewId := GenerateUniqueCurriculumId(Bundle.Info.Title);
+    ReKeyBundleIds(Bundle, NewId);
+  end;
+
+  if SaveCurriculumBundle(Bundle, True) then
+  begin
+    AImportedCurriculumId := Bundle.Info.CurriculumId;
+    Result := True;
+  end;
+end;
+
 function CurriculumRepo: TCurriculumRepo;
 begin
   if GCurriculumRepo = nil then
@@ -916,4 +2156,3 @@ finalization
   FreeAndNil(GCurriculumRepo);
 
 end.
-

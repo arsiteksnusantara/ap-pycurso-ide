@@ -9,6 +9,8 @@ object FrameEditorWorkspace: TFrameEditorWorkspace
   Font.Color = clWindowText
   Font.Height = -12
   Font.Name = 'Segoe UI'
+  LCLVersion = '4.8.0.0'
+  ParentBackground = False
   ParentColor = False
   ParentFont = False
   TabOrder = 0
@@ -23,6 +25,7 @@ object FrameEditorWorkspace: TFrameEditorWorkspace
     ClientWidth = 680
     Color = 16446187
     Constraints.MinHeight = 32
+    ParentBackground = False
     ParentColor = False
     TabOrder = 0
     Visible = False
@@ -36,6 +39,7 @@ object FrameEditorWorkspace: TFrameEditorWorkspace
       ClientHeight = 32
       ClientWidth = 680
       Color = 16181468
+      ParentBackground = False
       ParentColor = False
       TabOrder = 0
       object lblLessonTitle: TLabel
@@ -62,7 +66,7 @@ object FrameEditorWorkspace: TFrameEditorWorkspace
         BevelOuter = bvNone
         ClientHeight = 32
         ClientWidth = 440
-        ParentColor = True
+        ParentBackground = False
         TabOrder = 0
         object lblLessonBadge: TLabel
           Left = 4
@@ -71,7 +75,6 @@ object FrameEditorWorkspace: TFrameEditorWorkspace
           Width = 108
           Alignment = taRightJustify
           AutoSize = False
-          Caption = ''
           Font.Color = 3308846
           Font.Height = -11
           Font.Name = 'Segoe UI'
@@ -109,10 +112,10 @@ object FrameEditorWorkspace: TFrameEditorWorkspace
         object btnToggleInstr: TButton
           Left = 406
           Height = 24
+          Hint = 'Tampilkan/Sembunyikan panel instruksi'
           Top = 4
           Width = 28
           Caption = '▲'
-          Hint = 'Tampilkan/Sembunyikan panel instruksi'
           ParentShowHint = False
           ShowHint = True
           TabOrder = 3
@@ -139,7 +142,6 @@ object FrameEditorWorkspace: TFrameEditorWorkspace
       ReadOnly = True
       ScrollBars = ssAutoVertical
       TabOrder = 1
-      WordWrap = True
     end
   end
   object splInstruction: TSplitter
@@ -162,6 +164,7 @@ object FrameEditorWorkspace: TFrameEditorWorkspace
     ClientHeight = 34
     ClientWidth = 680
     Color = clBtnFace
+    ParentBackground = False
     ParentColor = False
     TabOrder = 1
     Visible = False
@@ -185,10 +188,10 @@ object FrameEditorWorkspace: TFrameEditorWorkspace
     object btnFindPrev: TButton
       Left = 198
       Height = 23
+      Hint = 'Temukan sebelumnya'
       Top = 5
       Width = 28
       Caption = '↑'
-      Hint = 'Temukan sebelumnya'
       ParentShowHint = False
       ShowHint = True
       TabOrder = 1
@@ -197,10 +200,10 @@ object FrameEditorWorkspace: TFrameEditorWorkspace
     object btnFindNext: TButton
       Left = 228
       Height = 23
+      Hint = 'Temukan berikutnya'
       Top = 5
       Width = 28
       Caption = '↓'
-      Hint = 'Temukan berikutnya'
       ParentShowHint = False
       ShowHint = True
       TabOrder = 2
@@ -244,11 +247,11 @@ object FrameEditorWorkspace: TFrameEditorWorkspace
     object btnCloseFind: TButton
       Left = 648
       Height = 23
+      Hint = 'Tutup bilah pencarian (Esc)'
       Top = 5
       Width = 26
       Anchors = [akTop, akRight]
       Caption = '×'
-      Hint = 'Tutup bilah pencarian (Esc)'
       ParentShowHint = False
       ShowHint = True
       TabOrder = 7
@@ -261,7 +264,7 @@ object FrameEditorWorkspace: TFrameEditorWorkspace
     Top = 186
     Width = 680
     Align = alClient
-    Options = [nboShowCloseButtons, nboMiddleClickClose]
+    Options = [nboShowCloseButtons]
     PopupMenu = pmEditorTabs
     TabOrder = 2
     OnChange = pcEditorsChange
@@ -292,6 +295,8 @@ object FrameEditorWorkspace: TFrameEditorWorkspace
     end
   end
   object synPython: TSynPythonSyn
+    DefaultFilter = 'File Python (*.py)|*.py'
+    Enabled = False
     Left = 544
     Top = 260
   end
@@ -303,4 +308,3 @@ object FrameEditorWorkspace: TFrameEditorWorkspace
     Top = 260
   end
 end
-

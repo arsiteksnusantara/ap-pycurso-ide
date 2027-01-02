@@ -23,26 +23,42 @@ type
   TSendStdinEvent = procedure(Sender: TObject; const ALine: string) of object;
   TJumpToErrorLineEvent = procedure(Sender: TObject; const AFilePath: string;
     ALineNumber: Integer) of object;
+  TTraceStepChangedEvent = procedure(Sender: TObject; ALineNo: Integer;
+    AIsError: Boolean) of object;
 
   TFrameOutputPanel = class(TFrame)
     btnAskAiOnFail: TButton;
+    btnAskAiOnTrace: TButton;
     btnClearConsole: TButton;
     btnCopyConsole: TButton;
     btnLoadAttemptCode: TButton;
     btnRefreshHistory: TButton;
+    btnRunTrace: TButton;
     btnSendEof: TButton;
     btnSendStdin: TButton;
+    btnTraceFirst: TButton;
+    btnTraceLast: TButton;
+    btnTraceNext: TButton;
+    btnTracePrev: TButton;
     edtStdin: TEdit;
+    edtTraceStdin: TEdit;
+    lbTraceStack: TListBox;
     lblConsoleStatus: TLabel;
     lblGradingScore: TLabel;
     lblGradingSummary: TLabel;
     lblHistoryInfo: TLabel;
     lblStdin: TLabel;
     lblTestDetailHeader: TLabel;
+    lblTraceOut: TLabel;
+    lblTraceStack: TLabel;
+    lblTraceStdin: TLabel;
+    lblTraceStep: TLabel;
     lvHistory: TListView;
     lvTests: TListView;
+    lvTraceLocals: TListView;
     memConsole: TMemo;
     memTestDetail: TMemo;
+    memTraceOut: TMemo;
     pbGrading: TProgressBar;
     pcOutput: TPageControl;
     pnlConsoleBar: TPanel;
@@ -50,19 +66,37 @@ type
     pnlHistoryBar: TPanel;
     pnlStdinBar: TPanel;
     pnlTestDetail: TPanel;
+    pnlTraceBar: TPanel;
+    pnlTraceBody: TPanel;
+    pnlTraceOut: TPanel;
+    pnlTraceRight: TPanel;
+    pnlTraceStack: TPanel;
+    pnlTraceStdin: TPanel;
     splTestDetail: TSplitter;
+    splTraceRight: TSplitter;
+    splTraceStdout: TSplitter;
+    tbTraceStep: TTrackBar;
     tsConsole: TTabSheet;
     tsGrading: TTabSheet;
     tsHistory: TTabSheet;
+    tsTrace: TTabSheet;
 
     procedure btnAskAiOnFailClick(Sender: TObject);
+    procedure btnAskAiOnTraceClick(Sender: TObject);
     procedure btnClearConsoleClick(Sender: TObject);
     procedure btnCopyConsoleClick(Sender: TObject);
     procedure btnLoadAttemptCodeClick(Sender: TObject);
     procedure btnRefreshHistoryClick(Sender: TObject);
+    procedure btnRunTraceClick(Sender: TObject);
     procedure btnSendEofClick(Sender: TObject);
     procedure btnSendStdinClick(Sender: TObject);
+    procedure btnTraceFirstClick(Sender: TObject);
+    procedure btnTraceLastClick(Sender: TObject);
+    procedure btnTraceNextClick(Sender: TObject);
+    procedure btnTracePrevClick(Sender: TObject);
     procedure edtStdinKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure edtTraceStdinKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure lbTraceStackDblClick(Sender: TObject);
     procedure lvHistoryDblClick(Sender: TObject);
     procedure lvHistorySelectItem(Sender: TObject; Item: TListItem;
       Selected: Boolean);
@@ -70,8 +104,11 @@ type
       State: TCustomDrawState; var DefaultDraw: Boolean);
     procedure lvTestsSelectItem(Sender: TObject; Item: TListItem;
       Selected: Boolean);
+    procedure lvTraceLocalsCustomDrawItem(Sender: TCustomListView;
+      Item: TListItem; State: TCustomDrawState; var DefaultDraw: Boolean);
     procedure memConsoleDblClick(Sender: TObject);
     procedure pcOutputChange(Sender: TObject);
+    procedure tbTraceStepChange(Sender: TObject);
   private
     FActiveLessonId: string;
     FLastConsoleError: string;
@@ -84,11 +121,20 @@ type
     FHasLatestAttempt: Boolean;
     FHistoryAttempts: TSubmissionAttemptArray;
 
+    FTraceReport: TTraceReport;
+    FHasTraceReport: Boolean;
+    FActiveTraceStepIndex: Integer;
+    FTraceCumulativeOut: array of string;
+    FUpdatingTraceUI: Boolean;
+
     FOnSendStdin: TSendStdinEvent;
     FOnSendEof: TNotifyEvent;
     FOnAskAiOnFail: TNotifyEvent;
     FOnJumpToErrorLine: TJumpToErrorLineEvent;
     FOnOutputTabChanged: TNotifyEvent;
+    FOnTraceStepChanged: TTraceStepChangedEvent;
+    FOnAskAiOnTrace: TNotifyEvent;
+    FOnRequestRunTrace: TNotifyEvent;
 
     function GetActiveTabIndex: Integer;
     procedure SetActiveTabIndex(AValue: Integer);
@@ -97,6 +143,9 @@ type
     procedure SyncTestListRow(AIndex: Integer; const ARes: TTestCaseResult);
     procedure DisplayTestDetail(AIndex: Integer);
     procedure LoadSelectedHistoryAttempt;
+
+    procedure UpdateTraceNavControls;
+    procedure DisplayTraceStep(AStepIndex: Integer; ANotifyEditor: Boolean = True);
 
     class function FormatTestStatusLabel(AStatus: TTestResultStatus): string;
     class function FormatAttemptStatusLabel(AStatus: TAttemptStatus): string;
@@ -131,17 +180,35 @@ type
     procedure LoadHistoryForLesson(const ALessonId: string);
     procedure ClearHistoryView;
 
+    { Tab Time-Travel Execution Tracer }
+    procedure BeginTraceSession(const AStatusText: string = '');
+    procedure UpdateTraceProgress(const AStatusText: string);
+    procedure ShowTraceReport(const AReport: TTraceReport; ACancelled: Boolean;
+      ASwitchToTab: Boolean = True);
+    procedure ClearTraceView(ANotifyEditor: Boolean = True);
+    procedure SetTraceBusy(ABusy: Boolean);
+    procedure StepTraceBy(ADelta: Integer);
+    function GetTraceStdinLines: TStringArray;
+    function GetActiveTraceStep(out AStep: TTraceStep;
+      out ATotalSteps: Integer): Boolean;
+
     property ActiveTabIndex: Integer read GetActiveTabIndex write SetActiveTabIndex;
     property ActiveLessonId: string read FActiveLessonId;
     property LastConsoleError: string read FLastConsoleError;
     property LatestAttempt: TSubmissionAttempt read FLatestAttempt;
     property HasLatestAttempt: Boolean read FHasLatestAttempt;
+    property HasTraceReport: Boolean read FHasTraceReport;
+    property TraceReport: TTraceReport read FTraceReport;
+    property ActiveTraceStepIndex: Integer read FActiveTraceStepIndex;
 
     property OnSendStdin: TSendStdinEvent read FOnSendStdin write FOnSendStdin;
     property OnSendEof: TNotifyEvent read FOnSendEof write FOnSendEof;
     property OnAskAiOnFail: TNotifyEvent read FOnAskAiOnFail write FOnAskAiOnFail;
     property OnJumpToErrorLine: TJumpToErrorLineEvent read FOnJumpToErrorLine write FOnJumpToErrorLine;
     property OnOutputTabChanged: TNotifyEvent read FOnOutputTabChanged write FOnOutputTabChanged;
+    property OnTraceStepChanged: TTraceStepChangedEvent read FOnTraceStepChanged write FOnTraceStepChanged;
+    property OnAskAiOnTrace: TNotifyEvent read FOnAskAiOnTrace write FOnAskAiOnTrace;
+    property OnRequestRunTrace: TNotifyEvent read FOnRequestRunTrace write FOnRequestRunTrace;
   end;
 
 implementation
@@ -226,12 +293,20 @@ begin
   FLatestAttempt := Default(TSubmissionAttempt);
   FHasLatestAttempt := False;
   FHistoryAttempts := nil;
+
+  FTraceReport := Default(TTraceReport);
+  FHasTraceReport := False;
+  FActiveTraceStepIndex := -1;
+  FTraceCumulativeOut := nil;
+  FUpdatingTraceUI := False;
 end;
 
 destructor TFrameOutputPanel.Destroy;
 begin
   FCurrentResults := nil;
   FHistoryAttempts := nil;
+  FTraceCumulativeOut := nil;
+  FTraceReport := Default(TTraceReport);
   inherited Destroy;
 end;
 
@@ -241,6 +316,7 @@ begin
   ApplyLocalization;
   SetActiveTabIndex(0);
   SetStdinEnabled(False);
+  UpdateTraceNavControls;
 end;
 
 procedure TFrameOutputPanel.ApplyConsoleBufferLimitKB(AMaxKB: Integer);
@@ -257,6 +333,7 @@ begin
   tsConsole.Caption := Tr('output.tab_console', 'Konsol');
   tsGrading.Caption := Tr('output.tab_grading', 'Hasil Uji');
   tsHistory.Caption := Tr('output.tab_history', 'Riwayat');
+  tsTrace.Caption := Tr('output.tab_trace', 'Trace');
 
   btnCopyConsole.Caption := Tr('common.copy', 'Salin');
   btnClearConsole.Caption := Tr('output.clear', 'Bersihkan');
@@ -292,11 +369,34 @@ begin
     lvHistory.Columns[5].Caption := Tr('output.col_summary', 'Ringkasan');
   end;
 
+  btnTraceFirst.Hint := Tr('trace.first_hint', 'Langkah pertama');
+  btnTracePrev.Hint := Tr('trace.prev_hint', 'Langkah sebelumnya');
+  btnTraceNext.Hint := Tr('trace.next_hint', 'Langkah berikutnya');
+  btnTraceLast.Hint := Tr('trace.last_hint', 'Langkah terakhir');
+  btnAskAiOnTrace.Caption := Tr('trace.ask_ai', 'Tanya AI');
+  btnAskAiOnTrace.Hint := Tr('trace.ask_ai_hint', 'Minta Tutor AI menjelaskan langkah eksekusi saat ini');
+  lblTraceStack.Caption := Tr('trace.call_stack', 'Call Stack:');
+  lblTraceOut.Caption := Tr('trace.stdout_label', 'Output s.d. Langkah:');
+  lblTraceStdin.Caption := Tr('trace.stdin_label', 'Input Trace:');
+  edtTraceStdin.TextHint := Tr('trace.stdin_placeholder',
+    'Baris untuk input() dipisah | (contoh: Budi|25) lalu tekan Enter');
+  btnRunTrace.Caption := Tr('trace.run_btn', 'Rekam Trace');
+
+  if lvTraceLocals.Columns.Count >= 3 then
+  begin
+    lvTraceLocals.Columns[0].Caption := Tr('trace.col_var', 'Variabel');
+    lvTraceLocals.Columns[1].Caption := Tr('trace.col_type', 'Tipe');
+    lvTraceLocals.Columns[2].Caption := Tr('trace.col_value', 'Nilai');
+  end;
+
   if not FHasLatestAttempt then
   begin
     lblGradingSummary.Caption := Tr('output.grading_idle', 'Belum ada evaluasi yang dijalankan.');
     lblGradingScore.Caption := Tr('output.score_empty', 'Skor: -');
   end;
+
+  if not FHasTraceReport then
+    lblTraceStep.Caption := Tr('trace.idle', 'Belum ada rekaman trace.');
 end;
 
 class function TFrameOutputPanel.FormatTestStatusLabel(
@@ -795,6 +895,317 @@ begin
   end;
 end;
 
+{ ==================== TIME-TRAVEL EXECUTION TRACER ==================== }
+
+procedure TFrameOutputPanel.UpdateTraceNavControls;
+var
+  TotalSteps: Integer;
+  HasSteps: Boolean;
+begin
+  TotalSteps := Length(FTraceReport.Steps);
+  HasSteps := FHasTraceReport and (TotalSteps > 0) and
+              (FActiveTraceStepIndex >= 0) and (FActiveTraceStepIndex < TotalSteps);
+
+  btnTraceFirst.Enabled := HasSteps and (FActiveTraceStepIndex > 0);
+  btnTracePrev.Enabled := HasSteps and (FActiveTraceStepIndex > 0);
+  btnTraceNext.Enabled := HasSteps and (FActiveTraceStepIndex < TotalSteps - 1);
+  btnTraceLast.Enabled := HasSteps and (FActiveTraceStepIndex < TotalSteps - 1);
+  tbTraceStep.Enabled := HasSteps and (TotalSteps > 1);
+  btnAskAiOnTrace.Enabled := HasSteps;
+end;
+
+procedure TFrameOutputPanel.DisplayTraceStep(AStepIndex: Integer;
+  ANotifyEditor: Boolean);
+var
+  TotalSteps, I: Integer;
+  Step: TTraceStep;
+  Item: TListItem;
+  OutText: string;
+  IsErrStep: Boolean;
+begin
+  TotalSteps := Length(FTraceReport.Steps);
+  if (not FHasTraceReport) or (TotalSteps = 0) then
+  begin
+    FActiveTraceStepIndex := -1;
+    UpdateTraceNavControls;
+    Exit;
+  end;
+
+  if AStepIndex < 0 then
+    AStepIndex := 0
+  else if AStepIndex >= TotalSteps then
+    AStepIndex := TotalSteps - 1;
+
+  FActiveTraceStepIndex := AStepIndex;
+  Step := FTraceReport.Steps[AStepIndex];
+  IsErrStep := (Step.EventKind = tekException) or (Trim(Step.ErrorMessage) <> '');
+
+  FUpdatingTraceUI := True;
+  try
+    tbTraceStep.Min := 0;
+    tbTraceStep.Max := TotalSteps - 1;
+    tbTraceStep.Position := AStepIndex;
+  finally
+    FUpdatingTraceUI := False;
+  end;
+
+  if IsErrStep then
+    lblTraceStep.Font.Color := CLR_FAIL_BADGE
+  else if FTraceReport.Truncated and (AStepIndex = TotalSteps - 1) then
+    lblTraceStep.Font.Color := CLR_WARN_BADGE
+  else
+    lblTraceStep.Font.Color := CLR_ACCENT_BLUE;
+
+  lblTraceStep.Caption := Format('#%d/%d | Ln %d (%s)', [
+    AStepIndex + 1,
+    TotalSteps,
+    Step.LineNo,
+    TraceEventToStr(Step.EventKind)
+  ]);
+
+  { Render tabel variabel lokal }
+  lvTraceLocals.Items.BeginUpdate;
+  try
+    lvTraceLocals.Items.Clear;
+    for I := 0 to High(Step.Locals) do
+    begin
+      Item := lvTraceLocals.Items.Add;
+      Item.Caption := Step.Locals[I].Name;
+      Item.Data := Pointer(PtrInt(I));
+      Item.SubItems.Add(Step.Locals[I].TypeName);
+      Item.SubItems.Add(Step.Locals[I].ValueRepr);
+    end;
+  finally
+    lvTraceLocals.Items.EndUpdate;
+  end;
+
+  { Render call stack (frame teratas di posisi paling atas agar mudah dibaca) }
+  lbTraceStack.Items.BeginUpdate;
+  try
+    lbTraceStack.Items.Clear;
+    for I := High(Step.CallStack) downto 0 do
+      lbTraceStack.Items.Add(Step.CallStack[I]);
+  finally
+    lbTraceStack.Items.EndUpdate;
+  end;
+
+  { Render output kumulatif sampai langkah saat ini + info error/truncation jika ada }
+  OutText := '';
+  if (AStepIndex >= 0) and (AStepIndex <= High(FTraceCumulativeOut)) then
+    OutText := FTraceCumulativeOut[AStepIndex];
+
+  if Trim(Step.ErrorMessage) <> '' then
+  begin
+    if OutText <> '' then
+      OutText := OutText + LineEnding;
+    OutText := OutText + '[Exception] ' + Step.ErrorMessage;
+  end;
+
+  if FTraceReport.Truncated and (AStepIndex = TotalSteps - 1) then
+  begin
+    if OutText <> '' then
+      OutText := OutText + LineEnding;
+    OutText := OutText + Format('[Info] Trace dihentikan pada batas %d langkah.',
+      [FTraceReport.MaxSteps]);
+  end;
+
+  memTraceOut.Text := NormalizeNewLinesForMemo(OutText);
+  memTraceOut.SelStart := Length(memTraceOut.Text);
+
+  UpdateTraceNavControls;
+
+  if ANotifyEditor and Assigned(FOnTraceStepChanged) then
+    FOnTraceStepChanged(Self, Step.LineNo, IsErrStep);
+end;
+
+procedure TFrameOutputPanel.BeginTraceSession(const AStatusText: string);
+begin
+  FHasTraceReport := False;
+  FTraceReport := Default(TTraceReport);
+  FTraceCumulativeOut := nil;
+  FActiveTraceStepIndex := -1;
+
+  lvTraceLocals.Items.Clear;
+  lbTraceStack.Items.Clear;
+  memTraceOut.Clear;
+
+  FUpdatingTraceUI := True;
+  try
+    tbTraceStep.Min := 0;
+    tbTraceStep.Max := 0;
+    tbTraceStep.Position := 0;
+  finally
+    FUpdatingTraceUI := False;
+  end;
+
+  lblTraceStep.Font.Color := CLR_ACCENT_BLUE;
+  if Trim(AStatusText) <> '' then
+    lblTraceStep.Caption := AStatusText
+  else
+    lblTraceStep.Caption := Tr('trace.recording', 'Merekam eksekusi...');
+
+  SetTraceBusy(True);
+  UpdateTraceNavControls;
+  pcOutput.ActivePage := tsTrace;
+end;
+
+procedure TFrameOutputPanel.UpdateTraceProgress(const AStatusText: string);
+begin
+  lblTraceStep.Font.Color := CLR_ACCENT_BLUE;
+  lblTraceStep.Caption := AStatusText;
+end;
+
+procedure TFrameOutputPanel.ShowTraceReport(const AReport: TTraceReport;
+  ACancelled: Boolean; ASwitchToTab: Boolean);
+var
+  I, TotalSteps: Integer;
+  AccOut, ErrBox: string;
+begin
+  SetTraceBusy(False);
+  FTraceReport := AReport;
+  FHasTraceReport := True;
+  FActiveTraceStepIndex := -1;
+
+  TotalSteps := Length(FTraceReport.Steps);
+  SetLength(FTraceCumulativeOut, TotalSteps);
+  AccOut := '';
+  for I := 0 to TotalSteps - 1 do
+  begin
+    if FTraceReport.Steps[I].StdOutDelta <> '' then
+      AccOut := AccOut + FTraceReport.Steps[I].StdOutDelta;
+    FTraceCumulativeOut[I] := AccOut;
+  end;
+
+  if ASwitchToTab then
+    pcOutput.ActivePage := tsTrace;
+
+  if ACancelled or SameText(FTraceReport.Status, ATTEMPT_CANCELLED) then
+  begin
+    FHasTraceReport := False;
+    lblTraceStep.Font.Color := CLR_TEXT_MUTED;
+    lblTraceStep.Caption := Tr('status.cancelled', 'Dibatalkan');
+    memTraceOut.Text := NormalizeNewLinesForMemo(FTraceReport.ErrorMessage);
+    UpdateTraceNavControls;
+    if Assigned(FOnTraceStepChanged) then
+      FOnTraceStepChanged(Self, 0, False);
+    Exit;
+  end;
+
+  if TotalSteps = 0 then
+  begin
+    FHasTraceReport := False;
+    lvTraceLocals.Items.Clear;
+    lbTraceStack.Items.Clear;
+
+    if Trim(FTraceReport.ErrorMessage) <> '' then
+    begin
+      lblTraceStep.Font.Color := CLR_FAIL_BADGE;
+      lblTraceStep.Caption := ClipSingleLineNote(FTraceReport.ErrorMessage, 42);
+      ErrBox := FTraceReport.ErrorMessage;
+      if Trim(FTraceReport.Traceback) <> '' then
+        ErrBox := ErrBox + LineEnding + LineEnding + FTraceReport.Traceback;
+      memTraceOut.Text := NormalizeNewLinesForMemo(ErrBox);
+    end
+    else
+    begin
+      lblTraceStep.Font.Color := CLR_TEXT_MUTED;
+      lblTraceStep.Caption := Tr('trace.no_steps', 'Tidak ada langkah terekam.');
+      memTraceOut.Text := NormalizeNewLinesForMemo(FTraceReport.StdOut);
+    end;
+
+    UpdateTraceNavControls;
+    if Assigned(FOnTraceStepChanged) then
+      FOnTraceStepChanged(Self, 0, False);
+    Exit;
+  end;
+
+  DisplayTraceStep(0, True);
+end;
+
+procedure TFrameOutputPanel.ClearTraceView(ANotifyEditor: Boolean);
+begin
+  FHasTraceReport := False;
+  FTraceReport := Default(TTraceReport);
+  FTraceCumulativeOut := nil;
+  FActiveTraceStepIndex := -1;
+
+  lvTraceLocals.Items.Clear;
+  lbTraceStack.Items.Clear;
+  memTraceOut.Clear;
+
+  FUpdatingTraceUI := True;
+  try
+    tbTraceStep.Min := 0;
+    tbTraceStep.Max := 0;
+    tbTraceStep.Position := 0;
+  finally
+    FUpdatingTraceUI := False;
+  end;
+
+  lblTraceStep.Font.Color := CLR_TEXT_MUTED;
+  lblTraceStep.Caption := Tr('trace.idle', 'Belum ada rekaman trace.');
+  UpdateTraceNavControls;
+
+  if ANotifyEditor and Assigned(FOnTraceStepChanged) then
+    FOnTraceStepChanged(Self, 0, False);
+end;
+
+procedure TFrameOutputPanel.SetTraceBusy(ABusy: Boolean);
+begin
+  btnRunTrace.Enabled := not ABusy;
+  edtTraceStdin.Enabled := not ABusy;
+end;
+
+procedure TFrameOutputPanel.StepTraceBy(ADelta: Integer);
+begin
+  if (not FHasTraceReport) or (Length(FTraceReport.Steps) = 0) then
+    Exit;
+  DisplayTraceStep(FActiveTraceStepIndex + ADelta, True);
+end;
+
+function TFrameOutputPanel.GetTraceStdinLines: TStringArray;
+var
+  Raw: string;
+  Parts: TStringList;
+  I: Integer;
+begin
+  Result := nil;
+  Raw := edtTraceStdin.Text;
+  if Trim(Raw) = '' then
+    Exit;
+
+  Parts := TStringList.Create;
+  try
+    Parts.StrictDelimiter := True;
+    Parts.Delimiter := '|';
+    Parts.DelimitedText := Raw;
+    SetLength(Result, Parts.Count);
+    for I := 0 to Parts.Count - 1 do
+      Result[I] := Parts[I];
+  finally
+    Parts.Free;
+  end;
+end;
+
+function TFrameOutputPanel.GetActiveTraceStep(out AStep: TTraceStep;
+  out ATotalSteps: Integer): Boolean;
+begin
+  ATotalSteps := Length(FTraceReport.Steps);
+  if FHasTraceReport and (FActiveTraceStepIndex >= 0) and
+     (FActiveTraceStepIndex < ATotalSteps) then
+  begin
+    AStep := FTraceReport.Steps[FActiveTraceStepIndex];
+    Result := True;
+  end
+  else
+  begin
+    AStep := Default(TTraceStep);
+    Result := False;
+  end;
+end;
+
+{ ==================== EVENT HANDLERS ==================== }
+
 procedure TFrameOutputPanel.btnCopyConsoleClick(Sender: TObject);
 begin
   if memConsole.Text <> '' then
@@ -934,6 +1345,110 @@ procedure TFrameOutputPanel.btnRefreshHistoryClick(Sender: TObject);
 begin
   AudioMgr.PlaySfx(sfxClick);
   LoadHistoryForLesson(FActiveLessonId);
+end;
+
+procedure TFrameOutputPanel.btnTraceFirstClick(Sender: TObject);
+begin
+  AudioMgr.PlaySfx(sfxClick);
+  DisplayTraceStep(0, True);
+end;
+
+procedure TFrameOutputPanel.btnTracePrevClick(Sender: TObject);
+begin
+  AudioMgr.PlaySfx(sfxClick);
+  DisplayTraceStep(FActiveTraceStepIndex - 1, True);
+end;
+
+procedure TFrameOutputPanel.btnTraceNextClick(Sender: TObject);
+begin
+  AudioMgr.PlaySfx(sfxClick);
+  DisplayTraceStep(FActiveTraceStepIndex + 1, True);
+end;
+
+procedure TFrameOutputPanel.btnTraceLastClick(Sender: TObject);
+begin
+  AudioMgr.PlaySfx(sfxClick);
+  DisplayTraceStep(High(FTraceReport.Steps), True);
+end;
+
+procedure TFrameOutputPanel.tbTraceStepChange(Sender: TObject);
+begin
+  if FUpdatingTraceUI then
+    Exit;
+  DisplayTraceStep(tbTraceStep.Position, True);
+end;
+
+procedure TFrameOutputPanel.btnAskAiOnTraceClick(Sender: TObject);
+begin
+  AudioMgr.PlaySfx(sfxClick);
+  if Assigned(FOnAskAiOnTrace) then
+    FOnAskAiOnTrace(Self);
+end;
+
+procedure TFrameOutputPanel.btnRunTraceClick(Sender: TObject);
+begin
+  if Assigned(FOnRequestRunTrace) then
+    FOnRequestRunTrace(Self);
+end;
+
+procedure TFrameOutputPanel.edtTraceStdinKeyDown(Sender: TObject;
+  var Key: Word; Shift: TShiftState);
+begin
+  if (Key = VK_RETURN) and (Shift = []) then
+  begin
+    Key := 0;
+    btnRunTraceClick(Sender);
+  end;
+end;
+
+procedure TFrameOutputPanel.lbTraceStackDblClick(Sender: TObject);
+var
+  Idx, ColonPos, LineNum: Integer;
+  Entry: string;
+begin
+  if not Assigned(FOnTraceStepChanged) then
+    Exit;
+  Idx := lbTraceStack.ItemIndex;
+  if (Idx < 0) or (Idx >= lbTraceStack.Items.Count) then
+    Exit;
+
+  Entry := lbTraceStack.Items[Idx];
+  ColonPos := LastDelimiter(':', Entry);
+  if (ColonPos > 0) and TryStrToInt(Copy(Entry, ColonPos + 1, MaxInt), LineNum) and (LineNum > 0) then
+  begin
+    AudioMgr.PlaySfx(sfxClick);
+    FOnTraceStepChanged(Self, LineNum, False);
+  end;
+end;
+
+procedure TFrameOutputPanel.lvTraceLocalsCustomDrawItem(
+  Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
+  var DefaultDraw: Boolean);
+var
+  VarIdx: PtrInt;
+begin
+  DefaultDraw := True;
+  if (Item = nil) or (not FHasTraceReport) or
+     (FActiveTraceStepIndex < 0) or
+     (FActiveTraceStepIndex > High(FTraceReport.Steps)) then
+    Exit;
+
+  VarIdx := PtrInt(Item.Data);
+  if (VarIdx < 0) or (VarIdx > High(FTraceReport.Steps[FActiveTraceStepIndex].Locals)) then
+    Exit;
+
+  if FTraceReport.Steps[FActiveTraceStepIndex].Locals[VarIdx].Changed then
+  begin
+    Sender.Canvas.Font.Style := [fsBold];
+    if not (cdsSelected in State) then
+      Sender.Canvas.Font.Color := CLR_TRACE_CHANGED;
+  end
+  else
+  begin
+    Sender.Canvas.Font.Style := [];
+    if not (cdsSelected in State) then
+      Sender.Canvas.Font.Color := CLR_TEXT_PRIMARY;
+  end;
 end;
 
 procedure TFrameOutputPanel.pcOutputChange(Sender: TObject);

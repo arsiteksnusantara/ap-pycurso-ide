@@ -20,6 +20,7 @@ uses
   uAppTypes,
   uPythonRunnerThread,
   uGradingRunnerThread,
+  uTraceRunnerThread,
   uFrameNavPanel,
   uFrameEditorWorkspace,
   uFrameOutputPanel,
@@ -27,6 +28,7 @@ uses
 
 type
   TMainForm = class(TForm)
+    btnTbCurrEditor: TButton;
     btnTbNew: TButton;
     btnTbNextLesson: TButton;
     btnTbOpen: TButton;
@@ -36,6 +38,7 @@ type
     btnTbSettings: TButton;
     btnTbStop: TButton;
     btnTbToggleAi: TButton;
+    btnTbTrace: TButton;
     btnTbVerify: TButton;
     bvlTb1: TBevel;
     bvlTb2: TBevel;
@@ -43,7 +46,9 @@ type
     MainMenu1: TMainMenu;
     miAi: TMenuItem;
     miAiExplain: TMenuItem;
+    miAiExplainTrace: TMenuItem;
     miAiFixError: TMenuItem;
+    miAiGenCurriculum: TMenuItem;
     miAiHintFailed: TMenuItem;
     miAiRefactor: TMenuItem;
     miAiSep1: TMenuItem;
@@ -79,9 +84,12 @@ type
     miRunExecute: TMenuItem;
     miRunSep1: TMenuItem;
     miRunStop: TMenuItem;
+    miRunTrace: TMenuItem;
     miRunVerify: TMenuItem;
     miTools: TMenuItem;
+    miToolsCurriculumEditor: TMenuItem;
     miToolsDetectPython: TMenuItem;
+    miToolsSep1: TMenuItem;
     miToolsSettings: TMenuItem;
     miView: TMenuItem;
     miViewAiPanel: TMenuItem;
@@ -108,7 +116,9 @@ type
     procedure FormDestroy(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure miAiExplainClick(Sender: TObject);
+    procedure miAiExplainTraceClick(Sender: TObject);
     procedure miAiFixErrorClick(Sender: TObject);
+    procedure miAiGenCurriculumClick(Sender: TObject);
     procedure miAiHintFailedClick(Sender: TObject);
     procedure miAiRefactorClick(Sender: TObject);
     procedure miAiSettingsClick(Sender: TObject);
@@ -133,7 +143,9 @@ type
     procedure miRunClearConsoleClick(Sender: TObject);
     procedure miRunExecuteClick(Sender: TObject);
     procedure miRunStopClick(Sender: TObject);
+    procedure miRunTraceClick(Sender: TObject);
     procedure miRunVerifyClick(Sender: TObject);
+    procedure miToolsCurriculumEditorClick(Sender: TObject);
     procedure miToolsDetectPythonClick(Sender: TObject);
     procedure miToolsSettingsClick(Sender: TObject);
     procedure miViewAiPanelClick(Sender: TObject);
@@ -149,6 +161,7 @@ type
 
     FPythonRunner: TPythonRunnerThread;
     FGradingRunner: TGradingRunnerThread;
+    FTraceRunner: TTraceRunnerThread;
     FActivePython: TPythonInstallation;
     FTempRunScriptPath: string;
     FShuttingDown: Boolean;
@@ -173,14 +186,17 @@ type
     procedure SetStatusMessage(const AText: string);
 
     procedure OpenSettingsDialog(AInitialTabIndex: Integer);
+    procedure OpenCurriculumEditorDialog(AOpenAiTab: Boolean = False);
     procedure HandleSettingsApplied(Sender: TObject);
     procedure OpenAdjacentLesson(ANext: Boolean);
     procedure EnsureAiPanelVisible;
+    procedure EnsureOutputPanelVisible;
     procedure TriggerAiAction(AActionKind: TAiActionKind);
 
     { Callback Frame Navigasi }
     procedure HandleNavLessonSelected(Sender: TObject; const ALessonId: string);
     procedure HandleNavCurriculumChanged(Sender: TObject; const ACurriculumId: string);
+    procedure HandleNavManageCurricula(Sender: TObject);
     procedure HandleNavFileSelected(Sender: TObject; const AFilePath: string);
     procedure HandleNavFolderChanged(Sender: TObject; const AFolderPath: string);
     procedure HandleNavFileRenamed(Sender: TObject; const AOldPath, ANewPath: string);
@@ -197,6 +213,10 @@ type
     procedure HandleOutputAskAiOnFail(Sender: TObject);
     procedure HandleOutputJumpToErrorLine(Sender: TObject;
       const AFilePath: string; ALineNumber: Integer);
+    procedure HandleOutputTraceStepChanged(Sender: TObject; ALineNo: Integer;
+      AIsError: Boolean);
+    procedure HandleOutputAskAiOnTrace(Sender: TObject);
+    procedure HandleOutputRequestRunTrace(Sender: TObject);
 
     { Callback Frame AI }
     procedure HandleAiBuildContext(Sender: TObject; AActionKind: TAiActionKind;
@@ -206,7 +226,7 @@ type
     procedure HandleAiInsertCode(Sender: TObject; const ACode: string);
     procedure HandleAiTutorModeChanged(Sender: TObject);
 
-    { Callback Worker Python & Auto-Grading }
+    { Callback Worker Python, Auto-Grading, & Time-Travel Trace }
     procedure HandlePythonOutput(const AChunk: string; AIsStdErr: Boolean);
     procedure HandlePythonFinished(AExitCode: Cardinal; ADurationMs: Int64;
       ACancelled, AOutputTruncated: Boolean);
@@ -214,9 +234,12 @@ type
       const AStatusText: string);
     procedure HandleGradingStepResult(const AResult: TTestCaseResult);
     procedure HandleGradingCompleted(const AAttempt: TSubmissionAttempt);
+    procedure HandleTraceProgress(const AStatusText: string);
+    procedure HandleTraceCompleted(const AReport: TTraceReport; ACancelled: Boolean);
 
     procedure WaitAndFreePythonRunner;
     procedure WaitAndFreeGradingRunner;
+    procedure WaitAndFreeTraceRunner;
   public
   end;
 
@@ -236,7 +259,8 @@ uses
   uPythonDetector,
   uGradingContract,
   uAiContextBuilder,
-  uFormSettings;
+  uFormSettings,
+  uFormCurriculumEditor;
 
 { TMainForm }
 
@@ -244,6 +268,7 @@ procedure TMainForm.FormCreate(Sender: TObject);
 begin
   FPythonRunner := nil;
   FGradingRunner := nil;
+  FTraceRunner := nil;
   FActivePython := Default(TPythonInstallation);
   FTempRunScriptPath := '';
   FShuttingDown := False;
@@ -274,6 +299,7 @@ begin
 
   WaitAndFreePythonRunner;
   WaitAndFreeGradingRunner;
+  WaitAndFreeTraceRunner;
   if FAiFrame <> nil then
     FAiFrame.StopActiveRequest;
   CleanupTempRunScript;
@@ -287,7 +313,7 @@ begin
   begin
     if MessageDlg(
       Tr('main.confirm_close_busy',
-        'Proses Python, evaluasi, atau AI sedang berjalan. Hentikan dan tutup aplikasi?'),
+        'Proses Python, trace, evaluasi, atau AI sedang berjalan. Hentikan dan tutup aplikasi?'),
       mtConfirmation, [mbYes, mbNo], 0
     ) <> mrYes then
       Exit;
@@ -296,6 +322,8 @@ begin
       FPythonRunner.RequestStop;
     if FGradingRunner <> nil then
       FGradingRunner.RequestCancel;
+    if FTraceRunner <> nil then
+      FTraceRunner.RequestCancel;
     if FAiFrame <> nil then
       FAiFrame.StopActiveRequest;
   end;
@@ -327,6 +355,7 @@ begin
   FNavFrame.Align := alClient;
   FNavFrame.OnLessonSelected := @HandleNavLessonSelected;
   FNavFrame.OnCurriculumChanged := @HandleNavCurriculumChanged;
+  FNavFrame.OnManageCurricula := @HandleNavManageCurricula;
   FNavFrame.OnFileSelected := @HandleNavFileSelected;
   FNavFrame.OnFolderChanged := @HandleNavFolderChanged;
   FNavFrame.OnFileRenamed := @HandleNavFileRenamed;
@@ -346,6 +375,9 @@ begin
   FOutputFrame.OnSendEof := @HandleOutputSendEof;
   FOutputFrame.OnAskAiOnFail := @HandleOutputAskAiOnFail;
   FOutputFrame.OnJumpToErrorLine := @HandleOutputJumpToErrorLine;
+  FOutputFrame.OnTraceStepChanged := @HandleOutputTraceStepChanged;
+  FOutputFrame.OnAskAiOnTrace := @HandleOutputAskAiOnTrace;
+  FOutputFrame.OnRequestRunTrace := @HandleOutputRequestRunTrace;
 
   FAiFrame := TFrameAiPanel.Create(Self);
   FAiFrame.Parent := pnlRight;
@@ -382,6 +414,7 @@ begin
   miRun.Caption := Tr('menu.run', '&Jalankan');
   miRunExecute.Caption := Tr('menu.run_execute', '&Jalankan Kode (Konsol)');
   miRunVerify.Caption := Tr('menu.run_verify', '&Verifikasi Latihan (Auto-Grading)');
+  miRunTrace.Caption := Tr('menu.run_trace', '&Trace Eksekusi (Time-Travel)');
   miRunStop.Caption := Tr('menu.run_stop', '&Hentikan Proses');
   miRunClearConsole.Caption := Tr('menu.run_clear_console', '&Bersihkan Konsol');
 
@@ -395,11 +428,14 @@ begin
   miAiExplain.Caption := Tr('ai.act_explain', '&Jelaskan Kode');
   miAiFixError.Caption := Tr('ai.act_fix_error', '&Perbaiki Error');
   miAiHintFailed.Caption := Tr('ai.act_hint_failed', '&Hint Uji Gagal');
+  miAiExplainTrace.Caption := Tr('ai.act_explain_trace', 'Jelaskan &Langkah Trace');
   miAiVariation.Caption := Tr('ai.act_variation', '&Variasi Soal');
   miAiRefactor.Caption := Tr('ai.act_refactor', '&Refactor Kode');
+  miAiGenCurriculum.Caption := Tr('menu.ai_gen_curriculum', '&Generator Kurikulum AI...');
   miAiSettings.Caption := Tr('menu.ai_settings', '&Konfigurasi Provider AI...');
 
   miTools.Caption := Tr('menu.tools', '&Alat');
+  miToolsCurriculumEditor.Caption := Tr('menu.tools_curr_editor', '&Editor Kurikulum (Manual & AI)...');
   miToolsDetectPython.Caption := Tr('menu.tools_detect_python', '&Deteksi Interpreter Python...');
   miToolsSettings.Caption := Tr('menu.tools_settings', '&Pengaturan...');
 
@@ -412,9 +448,11 @@ begin
   btnTbSave.Caption := Tr('tb.save', 'Simpan');
   btnTbRun.Caption := Tr('tb.run', #$E2#$96#$B6' Jalankan');
   btnTbVerify.Caption := Tr('tb.verify', #$E2#$9C#$93' Verifikasi');
+  btnTbTrace.Caption := Tr('tb.trace', #$E2#$86#$BA' Trace');
   btnTbStop.Caption := Tr('tb.stop', #$E2#$96#$A0' Stop');
   btnTbPrevLesson.Caption := Tr('tb.prev_lesson', #$E2#$97#$80' Sebelumnya');
   btnTbNextLesson.Caption := Tr('tb.next_lesson', 'Berikutnya '#$E2#$96#$B6);
+  btnTbCurrEditor.Caption := Tr('tb.curr_editor', #$E2#$9C#$8E' Kurikulum');
   btnTbToggleAi.Caption := Tr('tb.ai_panel', 'Panel AI');
   btnTbSettings.Caption := Tr('tb.settings', 'Pengaturan');
 
@@ -563,10 +601,25 @@ end;
 
 function TMainForm.ResolveHarnessScriptPath: string;
 var
-  ExeDir, Candidate: string;
+  ExeDir, Candidate, CfgPath: string;
 begin
   ExeDir := ExtractFilePath(ParamStr(0));
+
+  CfgPath := Trim(ConfigMgr.Config.Grading.HarnessScriptPath);
+  if CfgPath <> '' then
+  begin
+    if FileExists(CfgPath) then
+      Exit(CfgPath);
+    Candidate := ExeDir + CfgPath;
+    if FileExists(Candidate) then
+      Exit(Candidate);
+  end;
+
   Candidate := ExeDir + 'tools' + PathDelim + 'pytrainer_harness.py';
+  if FileExists(Candidate) then
+    Exit(Candidate);
+
+  Candidate := ExeDir + REL_FILE_HARNESS_PY;
   if FileExists(Candidate) then
     Exit(Candidate);
 
@@ -587,7 +640,8 @@ end;
 function TMainForm.IsExecutionBusy: Boolean;
 begin
   Result := ((FPythonRunner <> nil) and FPythonRunner.IsRunning) or
-            ((FGradingRunner <> nil) and FGradingRunner.IsRunning);
+            ((FGradingRunner <> nil) and FGradingRunner.IsRunning) or
+            ((FTraceRunner <> nil) and FTraceRunner.IsRunning);
 end;
 
 procedure TMainForm.UpdateActionStates;
@@ -610,11 +664,22 @@ begin
   btnTbVerify.Enabled := IsLesson and (not Busy);
   miRunVerify.Enabled := IsLesson and (not Busy);
 
+  btnTbTrace.Enabled := HasTab and (not Busy);
+  miRunTrace.Enabled := HasTab and (not Busy);
+  miAiExplainTrace.Enabled := (FOutputFrame <> nil) and FOutputFrame.HasTraceReport;
+
+  if FOutputFrame <> nil then
+    FOutputFrame.SetTraceBusy(Busy or (not HasTab));
+
   btnTbStop.Enabled := Busy;
   miRunStop.Enabled := Busy;
 
   btnTbPrevLesson.Enabled := IsLesson and (not Busy);
   btnTbNextLesson.Enabled := IsLesson and (not Busy);
+
+  btnTbCurrEditor.Enabled := not Busy;
+  miToolsCurriculumEditor.Enabled := not Busy;
+  miAiGenCurriculum.Enabled := not Busy;
 end;
 
 procedure TMainForm.UpdateWindowTitle;
@@ -717,6 +782,50 @@ begin
   end;
 end;
 
+procedure TMainForm.OpenCurriculumEditorDialog(AOpenAiTab: Boolean);
+var
+  Dlg: TFormCurriculumEditor;
+  TargetCurrId, FirstLessonId: string;
+  Cfg: TAppConfig;
+begin
+  if IsExecutionBusy then
+    Exit;
+
+  Dlg := TFormCurriculumEditor.Create(Self);
+  try
+    if Dlg.ExecuteDialog(FNavFrame.ActiveCurriculumId, AOpenAiTab) then
+    begin
+      TargetCurrId := Trim(Dlg.SelectedCurriculumId);
+      if TargetCurrId = '' then
+        TargetCurrId := FNavFrame.ActiveCurriculumId;
+
+      if TargetCurrId <> '' then
+      begin
+        Cfg := ConfigMgr.Config;
+        Cfg.ActiveCurriculumId := TargetCurrId;
+        ConfigMgr.Config := Cfg;
+        ConfigMgr.SaveAll;
+      end;
+
+      FNavFrame.ReloadCurricula(TargetCurrId);
+      FEditorFrame.SyncOpenLessonsWithCurriculum;
+
+      if not FEditorFrame.HasActiveTab then
+      begin
+        FirstLessonId := CurriculumRepo.GetFirstLessonId(FNavFrame.ActiveCurriculumId);
+        if (FirstLessonId <> '') and FEditorFrame.OpenLesson(FirstLessonId) then
+          FNavFrame.SelectLessonById(FirstLessonId);
+      end;
+
+      UpdateWindowTitle;
+      UpdateActionStates;
+      SetStatusMessage(Tr('main.curriculum_updated', 'Kurikulum diperbarui.'));
+    end;
+  finally
+    Dlg.Free;
+  end;
+end;
+
 procedure TMainForm.HandleSettingsApplied(Sender: TObject);
 begin
   ApplyLocalization;
@@ -766,6 +875,16 @@ begin
   end;
 end;
 
+procedure TMainForm.EnsureOutputPanelVisible;
+begin
+  if not pnlBottom.Visible then
+  begin
+    pnlBottom.Visible := True;
+    splBottom.Visible := True;
+    miViewOutputPanel.Checked := True;
+  end;
+end;
+
 procedure TMainForm.TriggerAiAction(AActionKind: TAiActionKind);
 begin
   EnsureAiPanelVisible;
@@ -789,6 +908,11 @@ begin
   Cfg := ConfigMgr.Config;
   Cfg.ActiveCurriculumId := ACurriculumId;
   ConfigMgr.Config := Cfg;
+end;
+
+procedure TMainForm.HandleNavManageCurricula(Sender: TObject);
+begin
+  OpenCurriculumEditorDialog(False);
 end;
 
 procedure TMainForm.HandleNavFileSelected(Sender: TObject;
@@ -827,8 +951,13 @@ var
   LastAtt: TSubmissionAttempt;
 begin
   UpdateWindowTitle;
-  UpdateActionStates;
   UpdateStatusBarCaret;
+
+  if not IsExecutionBusy then
+  begin
+    FEditorFrame.ClearTraceHighlight;
+    FOutputFrame.ClearTraceView(False);
+  end;
 
   LessonId := FEditorFrame.GetActiveLessonId;
   if LessonId <> '' then
@@ -850,6 +979,8 @@ begin
     if not IsExecutionBusy then
       FOutputFrame.ClearGradingView;
   end;
+
+  UpdateActionStates;
 end;
 
 procedure TMainForm.HandleEditorCaretChanged(Sender: TObject);
@@ -895,6 +1026,24 @@ begin
   FEditorFrame.GotoLine(ALineNumber, 1);
 end;
 
+procedure TMainForm.HandleOutputTraceStepChanged(Sender: TObject;
+  ALineNo: Integer; AIsError: Boolean);
+begin
+  if FEditorFrame <> nil then
+    FEditorFrame.HighlightTraceLine(ALineNo, AIsError, True);
+  UpdateActionStates;
+end;
+
+procedure TMainForm.HandleOutputAskAiOnTrace(Sender: TObject);
+begin
+  TriggerAiAction(aakExplainTraceStep);
+end;
+
+procedure TMainForm.HandleOutputRequestRunTrace(Sender: TObject);
+begin
+  miRunTraceClick(Sender);
+end;
+
 { ==================== CALLBACK FRAME AI ==================== }
 
 procedure TMainForm.HandleAiBuildContext(Sender: TObject;
@@ -902,15 +1051,34 @@ procedure TMainForm.HandleAiBuildContext(Sender: TObject;
   out APayload: TAiContextPayload);
 var
   Lesson: TLessonInfo;
-  CurrId, ActiveName: string;
-  HasLesson: Boolean;
+  CurrId, ActiveName, TraceSummary, TraceFunc: string;
+  HasLesson, HasTraceStep: Boolean;
   Meta: TEditorTabMeta;
+  TraceStep: TTraceStep;
+  TraceTotal, TraceIdx, TraceLine: Integer;
 begin
   HasLesson := FEditorFrame.GetActiveLesson(Lesson, CurrId);
   if FEditorFrame.GetActiveMeta(Meta) then
     ActiveName := Meta.DisplayTitle
   else
     ActiveName := '';
+
+  HasTraceStep := False;
+  TraceIdx := -1;
+  TraceLine := 0;
+  TraceFunc := '';
+  TraceSummary := '';
+
+  if (FOutputFrame <> nil) and
+     ((AActionKind = aakExplainTraceStep) or (FOutputFrame.ActiveTabIndex = 3)) and
+     FOutputFrame.GetActiveTraceStep(TraceStep, TraceTotal) then
+  begin
+    HasTraceStep := True;
+    TraceIdx := TraceStep.Index;
+    TraceLine := TraceStep.LineNo;
+    TraceFunc := TraceStep.FuncName;
+    TraceSummary := TAiContextBuilder.FormatTraceStepSummary(TraceStep, TraceTotal);
+  end;
 
   APayload := TAiContextBuilder.BuildPayload(
     AActionKind,
@@ -925,7 +1093,12 @@ begin
     Lesson,
     FOutputFrame.HasLatestAttempt,
     FOutputFrame.LatestAttempt,
-    AHintLevel
+    AHintLevel,
+    HasTraceStep,
+    TraceIdx,
+    TraceLine,
+    TraceFunc,
+    TraceSummary
   );
 end;
 
@@ -950,7 +1123,7 @@ begin
   UpdateStatusBarAi;
 end;
 
-{ ==================== WORKER EKSEKUSI PYTHON & GRADING ==================== }
+{ ==================== WORKER EKSEKUSI PYTHON, GRADING, & TRACE ==================== }
 
 procedure TMainForm.WaitAndFreePythonRunner;
 begin
@@ -971,6 +1144,17 @@ begin
     FGradingRunner.Terminate;
     FGradingRunner.WaitFor;
     FreeAndNil(FGradingRunner);
+  end;
+end;
+
+procedure TMainForm.WaitAndFreeTraceRunner;
+begin
+  if FTraceRunner <> nil then
+  begin
+    FTraceRunner.RequestCancel;
+    FTraceRunner.Terminate;
+    FTraceRunner.WaitFor;
+    FreeAndNil(FTraceRunner);
   end;
 end;
 
@@ -1068,6 +1252,50 @@ begin
 
   WaitAndFreeGradingRunner;
   SetStatusMessage(AAttempt.SummaryMessage);
+  UpdateActionStates;
+end;
+
+procedure TMainForm.HandleTraceProgress(const AStatusText: string);
+begin
+  if FShuttingDown then
+    Exit;
+  FOutputFrame.UpdateTraceProgress(AStatusText);
+  SetStatusMessage(AStatusText);
+end;
+
+procedure TMainForm.HandleTraceCompleted(const AReport: TTraceReport;
+  ACancelled: Boolean);
+var
+  StepCount: Integer;
+begin
+  if FShuttingDown then
+    Exit;
+
+  FOutputFrame.ShowTraceReport(AReport, ACancelled, True);
+  StepCount := Length(AReport.Steps);
+
+  if ACancelled or SameText(AReport.Status, ATTEMPT_CANCELLED) then
+  begin
+    AudioMgr.PlaySfx(sfxClick);
+    SetStatusMessage(Tr('status.cancelled', 'Dibatalkan'));
+  end
+  else if (StepCount > 0) and
+          (SameText(AReport.Status, TRACE_STATUS_OK) or SameText(AReport.Status, TRACE_STATUS_TRUNCATED)) then
+  begin
+    AudioMgr.PlaySfx(sfxPass);
+    SetStatusMessage(Format('Trace selesai: %d langkah (%d ms)',
+      [StepCount, AReport.DurationMs]));
+  end
+  else
+  begin
+    AudioMgr.PlaySfx(sfxFail);
+    if Trim(AReport.ErrorMessage) <> '' then
+      SetStatusMessage(AReport.ErrorMessage)
+    else
+      SetStatusMessage(Tr('trace.no_steps', 'Tidak ada langkah terekam.'));
+  end;
+
+  WaitAndFreeTraceRunner;
   UpdateActionStates;
 end;
 
@@ -1186,6 +1414,7 @@ begin
   if ConfigMgr.Config.AutoSaveBeforeRun then
     FEditorFrame.SaveActiveBeforeRun;
 
+  FEditorFrame.ClearTraceHighlight;
   WaitAndFreePythonRunner;
   CleanupTempRunScript;
 
@@ -1210,13 +1439,7 @@ begin
   else
     WorkDir := ExtractFileDir(ScriptPath);
 
-  if not pnlBottom.Visible then
-  begin
-    pnlBottom.Visible := True;
-    splBottom.Visible := True;
-    miViewOutputPanel.Checked := True;
-  end;
-
+  EnsureOutputPanelVisible;
   FOutputFrame.ActiveTabIndex := 0;
   FOutputFrame.ClearConsole;
   FOutputFrame.SetConsoleStatus(Tr('output.running', 'Menjalankan skrip Python...'), CLR_ACCENT_BLUE);
@@ -1282,15 +1505,10 @@ begin
   if ConfigMgr.Config.AutoSaveBeforeRun then
     FEditorFrame.SaveActiveBeforeRun;
 
+  FEditorFrame.ClearTraceHighlight;
   TestCases := CurriculumRepo.GetTestCasesByLesson(Lesson.LessonId);
 
-  if not pnlBottom.Visible then
-  begin
-    pnlBottom.Visible := True;
-    splBottom.Visible := True;
-    miViewOutputPanel.Checked := True;
-  end;
-
+  EnsureOutputPanelVisible;
   WaitAndFreeGradingRunner;
   FOutputFrame.BeginGradingSession(Length(TestCases));
 
@@ -1324,6 +1542,62 @@ begin
   UpdateActionStates;
 end;
 
+procedure TMainForm.miRunTraceClick(Sender: TObject);
+var
+  HarnessPath: string;
+  Opts: TTraceRunOptions;
+begin
+  if IsExecutionBusy or (not FEditorFrame.HasActiveTab) then
+    Exit;
+  if not EnsurePythonReady then
+    Exit;
+
+  HarnessPath := ResolveHarnessScriptPath;
+  if not FileExists(HarnessPath) then
+  begin
+    AudioMgr.PlaySfx(sfxFail);
+    MessageDlg(
+      TrFmt('error.harness_missing', [HarnessPath],
+        'Skrip test harness tidak ditemukan: ' + HarnessPath),
+      mtError, [mbOK], 0
+    );
+    Exit;
+  end;
+
+  if ConfigMgr.Config.AutoSaveBeforeRun then
+    FEditorFrame.SaveActiveBeforeRun;
+
+  FEditorFrame.ClearTraceHighlight;
+  EnsureOutputPanelVisible;
+  WaitAndFreeTraceRunner;
+  FOutputFrame.BeginTraceSession(Tr('trace.recording', 'Merekam langkah eksekusi...'));
+
+  InitDefaultTraceRunOptions(Opts);
+  Opts.PythonExePath := FActivePython.ExePath;
+  Opts.HarnessScriptPath := HarnessPath;
+  Opts.UserCode := FEditorFrame.GetActiveCode;
+  Opts.StdinLines := FOutputFrame.GetTraceStdinLines;
+  Opts.MaxSteps := DEFAULT_TRACE_MAX_STEPS;
+  Opts.TimeoutMs := ConfigMgr.Config.Grading.DefaultTimeoutMs;
+  if Opts.TimeoutMs < DEFAULT_TRACE_TIMEOUT_MS then
+    Opts.TimeoutMs := DEFAULT_TRACE_TIMEOUT_MS;
+  Opts.JobMemoryLimitMB := ConfigMgr.Config.Grading.JobMemoryLimitMB;
+  Opts.MaxActiveProcesses := ConfigMgr.Config.Grading.MaxActiveProcesses;
+  Opts.MaxCaptureBytes := ConfigMgr.Config.Grading.MaxCaptureBytes;
+  Opts.TempWorkspacePrefix := ConfigMgr.Config.Grading.TempWorkspacePrefix;
+
+  SetStatusMessage(Tr('trace.recording', 'Merekam langkah eksekusi...'));
+  AudioMgr.PlaySfx(sfxRun);
+
+  FTraceRunner := TTraceRunnerThread.Create(
+    Opts,
+    @HandleTraceProgress,
+    @HandleTraceCompleted,
+    True
+  );
+  UpdateActionStates;
+end;
+
 procedure TMainForm.miRunStopClick(Sender: TObject);
 begin
   if (FPythonRunner <> nil) and FPythonRunner.IsRunning then
@@ -1335,6 +1609,11 @@ begin
   begin
     FGradingRunner.RequestCancel;
     SetStatusMessage(Tr('status.stopping', 'Menghentikan evaluasi...'));
+  end;
+  if (FTraceRunner <> nil) and FTraceRunner.IsRunning then
+  begin
+    FTraceRunner.RequestCancel;
+    SetStatusMessage(Tr('status.stopping', 'Menghentikan trace...'));
   end;
 end;
 
@@ -1397,6 +1676,11 @@ begin
   TriggerAiAction(aakHintFailed);
 end;
 
+procedure TMainForm.miAiExplainTraceClick(Sender: TObject);
+begin
+  TriggerAiAction(aakExplainTraceStep);
+end;
+
 procedure TMainForm.miAiVariationClick(Sender: TObject);
 begin
   TriggerAiAction(aakVariation);
@@ -1407,9 +1691,21 @@ begin
   TriggerAiAction(aakRefactor);
 end;
 
+procedure TMainForm.miAiGenCurriculumClick(Sender: TObject);
+begin
+  AudioMgr.PlaySfx(sfxClick);
+  OpenCurriculumEditorDialog(True);
+end;
+
 procedure TMainForm.miAiSettingsClick(Sender: TObject);
 begin
   OpenSettingsDialog(3);
+end;
+
+procedure TMainForm.miToolsCurriculumEditorClick(Sender: TObject);
+begin
+  AudioMgr.PlaySfx(sfxClick);
+  OpenCurriculumEditorDialog(False);
 end;
 
 procedure TMainForm.miToolsDetectPythonClick(Sender: TObject);
@@ -1426,7 +1722,7 @@ procedure TMainForm.miHelpAboutClick(Sender: TObject);
 begin
   AudioMgr.PlaySfx(sfxClick);
   MessageDlg(
-    Format('%s v%s (%s)%s%sIDE pembelajaran Python 64-bit native Windows dengan Auto-Grading terisolasi (Windows Job Object), SQLite3 WAL, BASS Audio, dan Tutor AI multi-provider.',
+    Format('%s v%s (%s)%s%sIDE pembelajaran Python 64-bit native Windows dengan Auto-Grading terisolasi (Windows Job Object), Time-Travel Execution Tracer, SQLite3 WAL, BASS Audio, dan Tutor AI multi-provider.',
       [APP_NAME, APP_VERSION, APP_PLATFORM_TAG, LineEnding, LineEnding]),
     mtInformation, [mbOK], 0
   );

@@ -32,6 +32,8 @@ type
     CurriculumId: string;
     LessonInfo: TLessonInfo;
     LessonProgress: TLessonProgress;
+    TraceHighlightLine: Integer;
+    TraceHighlightIsError: Boolean;
     constructor Create(AOwner: TComponent); override;
   end;
 
@@ -107,6 +109,8 @@ type
     procedure HandleEditorChange(Sender: TObject);
     procedure HandleEditorStatusChange(Sender: TObject; Changes: TSynStatusChanges);
     procedure HandleEditorKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    procedure HandleEditorSpecialLineColors(Sender: TObject; Line: Integer;
+      var Special: Boolean; var FG, BG: TColor);
 
     function FindTabByFilePath(const AFilePath: string): TEditorTabSheet;
     function FindTabByLessonId(const ALessonId: string; AKind: TEditorTabKind): TEditorTabSheet;
@@ -142,6 +146,12 @@ type
     procedure HandleExternalFileRenamed(const AOldPath, ANewPath: string);
     procedure HandleExternalFileDeleted(const AFilePath: string);
     procedure RefreshActiveLessonStatus;
+    procedure SyncOpenLessonsWithCurriculum;
+
+    { Penyorotan Baris Time-Travel Execution Tracer }
+    procedure HighlightTraceLine(ALineNo: Integer; AIsError: Boolean = False;
+      AScrollToLine: Boolean = True);
+    procedure ClearTraceHighlight;
 
     { Aksi Pengeditan & Pencarian }
     procedure DoUndo;
@@ -272,6 +282,8 @@ begin
   CurriculumId := '';
   LessonInfo := Default(TLessonInfo);
   ClearLessonProgress(LessonProgress);
+  TraceHighlightLine := 0;
+  TraceHighlightIsError := False;
 end;
 
 { TFrameEditorWorkspace }
@@ -431,6 +443,7 @@ begin
   Ed.OnChange := @HandleEditorChange;
   Ed.OnStatusChange := @HandleEditorStatusChange;
   Ed.OnKeyDown := @HandleEditorKeyDown;
+  Ed.OnSpecialLineColors := @HandleEditorSpecialLineColors;
   ApplyConfigToSynEdit(Ed, FEditorCfg);
 
   Result.Editor := Ed;
@@ -1052,6 +1065,121 @@ begin
   UpdateInstructionPanelForActiveTab;
 end;
 
+procedure TFrameEditorWorkspace.SyncOpenLessonsWithCurriculum;
+var
+  I: Integer;
+  Tab: TEditorTabSheet;
+  UpdatedLesson: TLessonInfo;
+  Prog: TLessonProgress;
+  CurrId: string;
+begin
+  for I := pcEditors.PageCount - 1 downto 0 do
+  begin
+    if not (pcEditors.Pages[I] is TEditorTabSheet) then
+      Continue;
+
+    Tab := TEditorTabSheet(pcEditors.Pages[I]);
+    if not (Tab.Meta.TabKind in [etkLesson, etkReadOnlySolution]) then
+      Continue;
+
+    if not CurriculumRepo.GetLessonById(Tab.Meta.LessonId, UpdatedLesson) then
+    begin
+      Tab.Free;
+      Continue;
+    end;
+
+    CurrId := CurriculumRepo.GetLessonCurriculumId(UpdatedLesson.LessonId);
+    Tab.LessonInfo := UpdatedLesson;
+    Tab.CurriculumId := CurrId;
+    Tab.Meta.ChapterId := UpdatedLesson.ChapterId;
+
+    if Tab.Meta.TabKind = etkReadOnlySolution then
+    begin
+      Tab.Meta.DisplayTitle := Tr('editor.solution_prefix', '[Solusi] ') + UpdatedLesson.Title;
+      Tab.Editor.Lines.BeginUpdate;
+      try
+        Tab.Editor.Text := UpdatedLesson.SolutionCode;
+      finally
+        Tab.Editor.Lines.EndUpdate;
+      end;
+      Tab.Editor.Modified := False;
+      Tab.Meta.IsModified := False;
+    end
+    else
+    begin
+      Tab.Meta.DisplayTitle := UpdatedLesson.Title;
+      if ProgressRepo.GetLessonProgress(UpdatedLesson.LessonId, Prog) then
+      begin
+        Tab.LessonProgress := Prog;
+        Tab.Meta.LastAttemptId := Prog.LastAttemptId;
+      end;
+    end;
+
+    UpdateTabCaption(Tab);
+  end;
+
+  NotifyActiveTabChanged;
+end;
+
+procedure TFrameEditorWorkspace.HighlightTraceLine(ALineNo: Integer;
+  AIsError: Boolean; AScrollToLine: Boolean);
+var
+  Tab: TEditorTabSheet;
+  TargetLine: Integer;
+begin
+  Tab := GetActiveTabSheet;
+  if (Tab = nil) or (Tab.Editor = nil) then
+    Exit;
+
+  if ALineNo <= 0 then
+  begin
+    ClearTraceHighlight;
+    Exit;
+  end;
+
+  TargetLine := ALineNo;
+  if (Tab.Editor.Lines.Count > 0) and (TargetLine > Tab.Editor.Lines.Count) then
+    TargetLine := Tab.Editor.Lines.Count;
+
+  Tab.TraceHighlightLine := TargetLine;
+  Tab.TraceHighlightIsError := AIsError;
+
+  if AScrollToLine then
+  begin
+    Tab.Editor.CaretY := TargetLine;
+    Tab.Editor.CaretX := 1;
+    if (TargetLine < Tab.Editor.TopLine) or
+       (TargetLine >= Tab.Editor.TopLine + Tab.Editor.LinesInWindow) then
+    begin
+      if TargetLine > 5 then
+        Tab.Editor.TopLine := TargetLine - 5
+      else
+        Tab.Editor.TopLine := 1;
+    end;
+  end;
+
+  Tab.Editor.Invalidate;
+end;
+
+procedure TFrameEditorWorkspace.ClearTraceHighlight;
+var
+  I: Integer;
+  Tab: TEditorTabSheet;
+begin
+  for I := 0 to pcEditors.PageCount - 1 do
+    if pcEditors.Pages[I] is TEditorTabSheet then
+    begin
+      Tab := TEditorTabSheet(pcEditors.Pages[I]);
+      if Tab.TraceHighlightLine > 0 then
+      begin
+        Tab.TraceHighlightLine := 0;
+        Tab.TraceHighlightIsError := False;
+        if Tab.Editor <> nil then
+          Tab.Editor.Invalidate;
+      end;
+    end;
+end;
+
 procedure TFrameEditorWorkspace.HandleEditorChange(Sender: TObject);
 var
   Tab: TEditorTabSheet;
@@ -1084,6 +1212,33 @@ begin
   begin
     Key := 0;
     HideFindBar;
+  end;
+end;
+
+procedure TFrameEditorWorkspace.HandleEditorSpecialLineColors(Sender: TObject;
+  Line: Integer; var Special: Boolean; var FG, BG: TColor);
+var
+  Tab: TEditorTabSheet;
+begin
+  if not (Sender is TSynEdit) then
+    Exit;
+  if not (TSynEdit(Sender).Parent is TEditorTabSheet) then
+    Exit;
+
+  Tab := TEditorTabSheet(TSynEdit(Sender).Parent);
+  if (Tab.TraceHighlightLine > 0) and (Line = Tab.TraceHighlightLine) then
+  begin
+    Special := True;
+    if Tab.TraceHighlightIsError then
+    begin
+      BG := CLR_FAIL_BG;
+      FG := CLR_FAIL_BADGE;
+    end
+    else
+    begin
+      BG := CLR_TRACE_LINE_BG;
+      FG := CLR_TEXT_PRIMARY;
+    end;
   end;
 end;
 
@@ -1649,4 +1804,3 @@ begin
 end;
 
 end.
-

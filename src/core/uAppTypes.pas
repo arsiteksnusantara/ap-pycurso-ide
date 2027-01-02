@@ -53,6 +53,13 @@ type
     trsSkipped
   );
 
+  TTraceEventKind = (
+    tekLine,
+    tekCall,
+    tekReturn,
+    tekException
+  );
+
   TAiProviderType = (
     aptOllama,
     aptLmStudio,
@@ -72,7 +79,9 @@ type
     aakFixError,
     aakHintFailed,
     aakVariation,
-    aakRefactor
+    aakRefactor,
+    aakExplainTraceStep,
+    aakGenerateCurriculum
   );
 
   TAiChatRole = (
@@ -99,7 +108,26 @@ type
   TExecState = (
     esIdle,
     esRunningScript,
-    esGrading
+    esGrading,
+    esTracing
+  );
+
+  TCurriculumGenScope = (
+    cgsFullCurriculum,
+    cgsSingleChapter,
+    cgsSingleLesson,
+    cgsLessonTests
+  );
+
+  TCurriculumDifficulty = (
+    cdBeginner,
+    cdIntermediate,
+    cdAdvanced
+  );
+
+  TCurriculumImportMode = (
+    cimReplace,
+    cimMerge
   );
 
   { ======================== Konfigurasi Aplikasi ======================== }
@@ -259,6 +287,60 @@ type
   end;
   TLessonInfoArray = array of TLessonInfo;
 
+  { ======================== Draft & Generator Kurikulum ======================== }
+
+  TLessonDraft = record
+    Info: TLessonInfo;
+    Hints: TLessonHintArray;
+    TestCases: TTestCaseDefArray;
+  end;
+  TLessonDraftArray = array of TLessonDraft;
+
+  TChapterDraft = record
+    Info: TChapterInfo;
+    Lessons: TLessonDraftArray;
+  end;
+  TChapterDraftArray = array of TChapterDraft;
+
+  TCurriculumBundle = record
+    Info: TCurriculumInfo;
+    Chapters: TChapterDraftArray;
+  end;
+
+  TCurriculumValidationResult = record
+    IsValid: Boolean;
+    ErrorMessage: string;
+    WarningMessage: string;
+  end;
+
+  TAiCurriculumGenRequest = record
+    Scope: TCurriculumGenScope;
+    Difficulty: TCurriculumDifficulty;
+    LanguageCode: string;
+    Topic: string;
+    AdditionalNotes: string;
+    ChapterCount: Integer;
+    LessonsPerChapter: Integer;
+    IncludeHiddenTests: Boolean;
+    IncludeHints: Boolean;
+    TargetCurriculumTitle: string;
+    TargetChapterTitle: string;
+    TargetLessonTitle: string;
+    TargetLessonInstruction: string;
+    TargetLessonSolution: string;
+  end;
+
+  TAiCurriculumParseResult = record
+    Success: Boolean;
+    Scope: TCurriculumGenScope;
+    ErrorMessage: string;
+    RawJson: string;
+    Curriculum: TCurriculumBundle;
+    Chapter: TChapterDraft;
+    Lesson: TLessonDraft;
+    TestCases: TTestCaseDefArray;
+  end;
+
   TLessonProgress = record
     LessonId: string;
     CurriculumId: string;
@@ -339,6 +421,40 @@ type
     Results: TTestCaseResultArray;
   end;
   TSubmissionAttemptArray = array of TSubmissionAttempt;
+
+  { ======================== Time-Travel Execution Tracer ======================== }
+
+  TTraceVarItem = record
+    Name: string;
+    TypeName: string;
+    ValueRepr: string;
+    Changed: Boolean;
+  end;
+  TTraceVarItemArray = array of TTraceVarItem;
+
+  TTraceStep = record
+    Index: Integer;
+    EventKind: TTraceEventKind;
+    LineNo: Integer;
+    FuncName: string;
+    Locals: TTraceVarItemArray;
+    CallStack: array of string;
+    StdOutDelta: string;
+    ErrorMessage: string;
+  end;
+  TTraceStepArray = array of TTraceStep;
+
+  TTraceReport = record
+    Status: string;
+    DurationMs: Int64;
+    Truncated: Boolean;
+    MaxSteps: Integer;
+    StdOut: string;
+    StdErr: string;
+    ErrorMessage: string;
+    Traceback: string;
+    Steps: TTraceStepArray;
+  end;
 
   { ======================== Python Interpreter & Proses Win64 ======================== }
 
@@ -425,6 +541,10 @@ type
     SelectedCode: string;
     LastConsoleError: string;
     FailedTests: TAiFailedTestContextArray;
+    TraceStepIndex: Integer;
+    TraceLineNo: Integer;
+    TraceFuncName: string;
+    TraceLocalsSummary: string;
     UserPrompt: string;
   end;
 
@@ -449,6 +569,8 @@ type
     const AStatusText: string) of object;
   TGradingStepResultEvent = procedure(const AResult: TTestCaseResult) of object;
   TGradingCompletedEvent = procedure(const AAttempt: TSubmissionAttempt) of object;
+  TTraceProgressEvent = procedure(const AStatusText: string) of object;
+  TTraceCompletedEvent = procedure(const AReport: TTraceReport; ACancelled: Boolean) of object;
   TAiStreamChunkEvent = procedure(const AChunk: string) of object;
   TAiCompletedEvent = procedure(const AFullText: string; ACancelled: Boolean) of object;
   TAiErrorEvent = procedure(AHttpStatus: Integer; const AErrorMessage: string) of object;
@@ -457,6 +579,17 @@ type
 
 procedure InitDefaultAppConfig(out ACfg: TAppConfig);
 procedure ClearLessonProgress(out AProg: TLessonProgress);
+
+procedure InitDefaultCurriculumInfo(out AInfo: TCurriculumInfo;
+  const ACurriculumId: string = '');
+procedure InitDefaultChapterDraft(out AChap: TChapterDraft;
+  const ACurriculumId: string; AOrderIndex: Integer);
+procedure InitDefaultLessonDraft(out ALes: TLessonDraft;
+  const AChapterId: string; AOrderIndex: Integer);
+procedure InitDefaultTestCaseDef(out ATC: TTestCaseDef;
+  const ALessonId: string; AOrderIndex: Integer);
+procedure InitDefaultAiCurrGenRequest(out AReq: TAiCurriculumGenRequest;
+  const ALangCode: string = DEFAULT_LANGUAGE_CODE);
 
 function AccessPolicyToStr(APolicy: TAppAccessPolicy): string;
 function StrToAccessPolicy(const AStr: string): TAppAccessPolicy;
@@ -476,11 +609,23 @@ function StrToAttemptStatus(const AStr: string): TAttemptStatus;
 function TestResultStatusToStr(AStatus: TTestResultStatus): string;
 function StrToTestResultStatus(const AStr: string): TTestResultStatus;
 
+function TraceEventToStr(AKind: TTraceEventKind): string;
+function StrToTraceEvent(const AStr: string): TTraceEventKind;
+
 function AiProviderToStr(AProvider: TAiProviderType): string;
 function StrToAiProvider(const AStr: string): TAiProviderType;
 
 function AiAuthTypeToStr(AAuth: TAiAuthType): string;
 function StrToAiAuthType(const AStr: string): TAiAuthType;
+
+function CurriculumGenScopeToStr(AScope: TCurriculumGenScope): string;
+function StrToCurriculumGenScope(const AStr: string): TCurriculumGenScope;
+
+function CurriculumDifficultyToStr(ADiff: TCurriculumDifficulty): string;
+function StrToCurriculumDifficulty(const AStr: string): TCurriculumDifficulty;
+
+function CurriculumImportModeToStr(AMode: TCurriculumImportMode): string;
+function StrToCurriculumImportMode(const AStr: string): TCurriculumImportMode;
 
 implementation
 
@@ -565,6 +710,66 @@ procedure ClearLessonProgress(out AProg: TLessonProgress);
 begin
   AProg := Default(TLessonProgress);
   AProg.Status := lpsNotStarted;
+end;
+
+procedure InitDefaultCurriculumInfo(out AInfo: TCurriculumInfo;
+  const ACurriculumId: string);
+begin
+  AInfo := Default(TCurriculumInfo);
+  AInfo.CurriculumId := Trim(ACurriculumId);
+  AInfo.Version := DEFAULT_CURR_VERSION;
+  AInfo.AccessPolicy := apFree;
+end;
+
+procedure InitDefaultChapterDraft(out AChap: TChapterDraft;
+  const ACurriculumId: string; AOrderIndex: Integer);
+begin
+  AChap := Default(TChapterDraft);
+  AChap.Info.CurriculumId := Trim(ACurriculumId);
+  AChap.Info.OrderIndex := AOrderIndex;
+  AChap.Info.MinPassRatio := DEFAULT_CURR_MIN_PASS_RATIO;
+end;
+
+procedure InitDefaultLessonDraft(out ALes: TLessonDraft;
+  const AChapterId: string; AOrderIndex: Integer);
+begin
+  ALes := Default(TLessonDraft);
+  ALes.Info.ChapterId := Trim(AChapterId);
+  ALes.Info.OrderIndex := AOrderIndex;
+  ALes.Info.LessonType := ltExercise;
+  ALes.Info.DefaultTimeoutMs := DEFAULT_TEST_TIMEOUT_MS;
+  ALes.Info.IsRequired := True;
+  ALes.Info.UnlockSolutionAfterAttempts := DEFAULT_CURR_UNLOCK_AFTER;
+end;
+
+procedure InitDefaultTestCaseDef(out ATC: TTestCaseDef;
+  const ALessonId: string; AOrderIndex: Integer);
+begin
+  ATC := Default(TTestCaseDef);
+  ATC.LessonId := Trim(ALessonId);
+  ATC.OrderIndex := AOrderIndex;
+  ATC.TestType := ttOutputMatch;
+  ATC.IsHidden := False;
+  ATC.IsRequired := True;
+  ATC.Weight := DEFAULT_CURR_TEST_WEIGHT;
+  ATC.TimeoutMs := 0;
+  ATC.ConfigJson := '{"expected_stdout": "", "strip_trailing_whitespace": true}';
+end;
+
+procedure InitDefaultAiCurrGenRequest(out AReq: TAiCurriculumGenRequest;
+  const ALangCode: string);
+begin
+  AReq := Default(TAiCurriculumGenRequest);
+  AReq.Scope := cgsFullCurriculum;
+  AReq.Difficulty := cdBeginner;
+  if Trim(ALangCode) <> '' then
+    AReq.LanguageCode := LowerCase(Trim(ALangCode))
+  else
+    AReq.LanguageCode := DEFAULT_LANGUAGE_CODE;
+  AReq.ChapterCount := DEFAULT_CURR_CHAPTER_COUNT;
+  AReq.LessonsPerChapter := DEFAULT_CURR_LESSONS_PER_CH;
+  AReq.IncludeHiddenTests := True;
+  AReq.IncludeHints := True;
 end;
 
 function AccessPolicyToStr(APolicy: TAppAccessPolicy): string;
@@ -720,6 +925,32 @@ begin
     Result := trsFailed;
 end;
 
+function TraceEventToStr(AKind: TTraceEventKind): string;
+begin
+  case AKind of
+    tekCall:      Result := TRACE_EVT_CALL;
+    tekReturn:    Result := TRACE_EVT_RETURN;
+    tekException: Result := TRACE_EVT_EXCEPTION;
+  else
+    Result := TRACE_EVT_LINE;
+  end;
+end;
+
+function StrToTraceEvent(const AStr: string): TTraceEventKind;
+var
+  S: string;
+begin
+  S := LowerCase(Trim(AStr));
+  if S = TRACE_EVT_CALL then
+    Result := tekCall
+  else if S = TRACE_EVT_RETURN then
+    Result := tekReturn
+  else if S = TRACE_EVT_EXCEPTION then
+    Result := tekException
+  else
+    Result := tekLine;
+end;
+
 function AiProviderToStr(AProvider: TAiProviderType): string;
 begin
   case AProvider of
@@ -769,5 +1000,70 @@ begin
     Result := aatNone;
 end;
 
-end.
+function CurriculumGenScopeToStr(AScope: TCurriculumGenScope): string;
+begin
+  case AScope of
+    cgsSingleChapter: Result := CURR_GEN_SCOPE_CHAPTER;
+    cgsSingleLesson:  Result := CURR_GEN_SCOPE_LESSON;
+    cgsLessonTests:   Result := CURR_GEN_SCOPE_TESTS;
+  else
+    Result := CURR_GEN_SCOPE_FULL;
+  end;
+end;
 
+function StrToCurriculumGenScope(const AStr: string): TCurriculumGenScope;
+var
+  S: string;
+begin
+  S := LowerCase(Trim(AStr));
+  if S = CURR_GEN_SCOPE_CHAPTER then
+    Result := cgsSingleChapter
+  else if S = CURR_GEN_SCOPE_LESSON then
+    Result := cgsSingleLesson
+  else if S = CURR_GEN_SCOPE_TESTS then
+    Result := cgsLessonTests
+  else
+    Result := cgsFullCurriculum;
+end;
+
+function CurriculumDifficultyToStr(ADiff: TCurriculumDifficulty): string;
+begin
+  case ADiff of
+    cdIntermediate: Result := CURR_LEVEL_INTERMEDIATE;
+    cdAdvanced:     Result := CURR_LEVEL_ADVANCED;
+  else
+    Result := CURR_LEVEL_BEGINNER;
+  end;
+end;
+
+function StrToCurriculumDifficulty(const AStr: string): TCurriculumDifficulty;
+var
+  S: string;
+begin
+  S := LowerCase(Trim(AStr));
+  if S = CURR_LEVEL_INTERMEDIATE then
+    Result := cdIntermediate
+  else if S = CURR_LEVEL_ADVANCED then
+    Result := cdAdvanced
+  else
+    Result := cdBeginner;
+end;
+
+function CurriculumImportModeToStr(AMode: TCurriculumImportMode): string;
+begin
+  case AMode of
+    cimMerge: Result := CURR_IMPORT_MERGE;
+  else
+    Result := CURR_IMPORT_REPLACE;
+  end;
+end;
+
+function StrToCurriculumImportMode(const AStr: string): TCurriculumImportMode;
+begin
+  if SameText(Trim(AStr), CURR_IMPORT_MERGE) then
+    Result := cimMerge
+  else
+    Result := cimReplace;
+end;
+
+end.

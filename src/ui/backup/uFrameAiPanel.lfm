@@ -1,0 +1,301 @@
+object FrameAiPanel: TFrameAiPanel
+  Left = 0
+  Height = 620
+  Top = 0
+  Width = 320
+  ClientHeight = 620
+  ClientWidth = 320
+  Color = clBtnFace
+  Font.Color = clWindowText
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  ParentColor = False
+  ParentFont = False
+  TabOrder = 0
+  object pnlHeader: TPanel
+    Left = 0
+    Height = 64
+    Top = 0
+    Width = 320
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 64
+    ClientWidth = 320
+    Color = clBtnFace
+    ParentColor = False
+    TabOrder = 0
+    object cbProfile: TComboBox
+      Left = 6
+      Height = 23
+      Top = 6
+      Width = 204
+      Anchors = [akTop, akLeft, akRight]
+      ItemHeight = 15
+      Style = csDropDownList
+      TabOrder = 0
+      OnChange = cbProfileChange
+    end
+    object btnAiSettings: TButton
+      Left = 214
+      Height = 24
+      Top = 5
+      Width = 30
+      Anchors = [akTop, akRight]
+      Caption = '...'
+      Hint = 'Pengaturan Provider AI'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 1
+      OnClick = btnAiSettingsClick
+    end
+    object btnClearChat: TButton
+      Left = 248
+      Height = 24
+      Top = 5
+      Width = 66
+      Anchors = [akTop, akRight]
+      Caption = 'Bersih'
+      Hint = 'Bersihkan riwayat percakapan AI'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 2
+      OnClick = btnClearChatClick
+    end
+    object chkTutorMode: TCheckBox
+      Left = 8
+      Height = 19
+      Top = 36
+      Width = 112
+      Caption = 'Mode Tutor'
+      Checked = True
+      State = cbChecked
+      TabOrder = 3
+      OnChange = chkTutorModeChange
+    end
+    object lblAiStatus: TLabel
+      Left = 124
+      Height = 16
+      Top = 38
+      Width = 188
+      Alignment = taRightJustify
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = 'Siap'
+      Font.Color = clGrayText
+      Font.Height = -11
+      Font.Name = 'Segoe UI'
+      ParentColor = False
+      ParentFont = False
+    end
+  end
+  object pnlQuickActions: TPanel
+    Left = 0
+    Height = 62
+    Top = 64
+    Width = 320
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 62
+    ClientWidth = 320
+    Color = clBtnFace
+    ParentColor = False
+    TabOrder = 1
+    object btnActExplain: TButton
+      Left = 6
+      Height = 24
+      Top = 4
+      Width = 98
+      Caption = 'Jelaskan'
+      TabOrder = 0
+      OnClick = btnActExplainClick
+    end
+    object btnActFixError: TButton
+      Left = 108
+      Height = 24
+      Top = 4
+      Width = 102
+      Caption = 'Perbaiki Error'
+      TabOrder = 1
+      OnClick = btnActFixErrorClick
+    end
+    object btnActHintFailed: TButton
+      Left = 214
+      Height = 24
+      Top = 4
+      Width = 100
+      Anchors = [akTop, akLeft, akRight]
+      Caption = 'Hint Uji Gagal'
+      TabOrder = 2
+      OnClick = btnActHintFailedClick
+    end
+    object btnActVariation: TButton
+      Left = 6
+      Height = 24
+      Top = 32
+      Width = 150
+      Caption = 'Variasi Soal'
+      TabOrder = 3
+      OnClick = btnActVariationClick
+    end
+    object btnActRefactor: TButton
+      Left = 160
+      Height = 24
+      Top = 32
+      Width = 154
+      Anchors = [akTop, akLeft, akRight]
+      Caption = 'Refactor Kode'
+      TabOrder = 4
+      OnClick = btnActRefactorClick
+    end
+  end
+  object memChat: TMemo
+    Left = 4
+    Height = 374
+    Top = 128
+    Width = 312
+    Align = alClient
+    BorderSpacing.Left = 4
+    BorderSpacing.Top = 2
+    BorderSpacing.Right = 4
+    BorderSpacing.Bottom = 2
+    Color = clWindow
+    Font.Color = clWindowText
+    Font.Height = -12
+    Font.Name = 'Segoe UI'
+    ParentFont = False
+    PopupMenu = pmChat
+    ReadOnly = True
+    ScrollBars = ssAutoVertical
+    TabOrder = 2
+    WordWrap = True
+  end
+  object splPrompt: TSplitter
+    Cursor = crVSplit
+    Left = 0
+    Height = 4
+    Top = 504
+    Width = 320
+    Align = alBottom
+    ResizeAnchor = akBottom
+  end
+  object pnlInput: TPanel
+    Left = 0
+    Height = 112
+    Top = 508
+    Width = 320
+    Align = alBottom
+    BevelOuter = bvNone
+    ClientHeight = 112
+    ClientWidth = 320
+    Color = clBtnFace
+    Constraints.MinHeight = 84
+    ParentColor = False
+    TabOrder = 3
+    object memPrompt: TMemo
+      Left = 4
+      Height = 74
+      Top = 4
+      Width = 312
+      Align = alClient
+      BorderSpacing.Left = 4
+      BorderSpacing.Top = 4
+      BorderSpacing.Right = 4
+      BorderSpacing.Bottom = 2
+      Color = clWindow
+      Font.Color = clWindowText
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      ParentFont = False
+      ScrollBars = ssAutoVertical
+      TabOrder = 0
+      WantReturns = True
+      WordWrap = True
+      OnKeyDown = memPromptKeyDown
+    end
+    object pnlInputFooter: TPanel
+      Left = 0
+      Height = 32
+      Top = 80
+      Width = 320
+      Align = alBottom
+      BevelOuter = bvNone
+      ClientHeight = 32
+      ClientWidth = 320
+      Color = clBtnFace
+      ParentColor = False
+      TabOrder = 1
+      object lblInputHint: TLabel
+        Left = 6
+        Height = 15
+        Top = 8
+        Width = 116
+        Caption = 'Ctrl+Enter: Kirim'
+        Font.Color = clGrayText
+        Font.Height = -11
+        Font.Name = 'Segoe UI'
+        ParentColor = False
+        ParentFont = False
+      end
+      object btnCopyLast: TButton
+        Left = 126
+        Height = 24
+        Top = 4
+        Width = 56
+        Anchors = [akTop, akRight]
+        Caption = 'Salin'
+        Enabled = False
+        Hint = 'Salin jawaban AI terakhir'
+        ParentShowHint = False
+        ShowHint = True
+        TabOrder = 0
+        OnClick = btnCopyLastClick
+      end
+      object btnStopAi: TButton
+        Left = 186
+        Height = 24
+        Top = 4
+        Width = 56
+        Anchors = [akTop, akRight]
+        Caption = 'Stop'
+        Enabled = False
+        TabOrder = 1
+        OnClick = btnStopAiClick
+      end
+      object btnSendAi: TButton
+        Left = 246
+        Height = 24
+        Top = 4
+        Width = 68
+        Anchors = [akTop, akRight]
+        Caption = 'Kirim'
+        TabOrder = 2
+        OnClick = btnSendAiClick
+      end
+    end
+  end
+  object pmChat: TPopupMenu
+    OnPopup = pmChatPopup
+    Left = 248
+    Top = 216
+    object miChatCopy: TMenuItem
+      Caption = 'Salin Teks Dipilih'
+      OnClick = miChatCopyClick
+    end
+    object miChatCopyLast: TMenuItem
+      Caption = 'Salin Jawaban AI Terakhir'
+      OnClick = miChatCopyLastClick
+    end
+    object miChatInsertCode: TMenuItem
+      Caption = 'Sisipkan Blok Kode ke Editor'
+      OnClick = miChatInsertCodeClick
+    end
+    object miChatSep1: TMenuItem
+      Caption = '-'
+    end
+    object miChatClear: TMenuItem
+      Caption = 'Bersihkan Percakapan'
+      OnClick = miChatClearClick
+    end
+  end
+end
+

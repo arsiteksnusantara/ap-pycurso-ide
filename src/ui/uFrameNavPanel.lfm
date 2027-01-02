@@ -45,12 +45,25 @@ object FrameNavPanel: TFrameNavPanel
           Left = 6
           Height = 23
           Top = 6
-          Width = 216
+          Width = 182
           Anchors = [akTop, akLeft, akRight]
           ItemHeight = 15
           Style = csDropDownList
           TabOrder = 0
           OnChange = cbCurriculumChange
+        end
+        object btnManageCurr: TButton
+          Left = 192
+          Height = 23
+          Hint = 'Kelola / Buat Kurikulum (Manual & AI)'
+          Top = 6
+          Width = 30
+          Anchors = [akTop, akRight]
+          Caption = '✎'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 1
+          OnClick = btnManageCurrClick
         end
         object btnRefreshCurr: TButton
           Left = 226
@@ -62,7 +75,7 @@ object FrameNavPanel: TFrameNavPanel
           Caption = '↻'
           ParentShowHint = False
           ShowHint = True
-          TabOrder = 1
+          TabOrder = 2
           OnClick = btnRefreshCurrClick
         end
         object edtSearchCurr: TEdit
@@ -71,7 +84,7 @@ object FrameNavPanel: TFrameNavPanel
           Top = 34
           Width = 250
           Anchors = [akTop, akLeft, akRight]
-          TabOrder = 2
+          TabOrder = 3
           TextHint = 'Cari materi atau latihan...'
           OnChange = edtSearchCurrChange
         end

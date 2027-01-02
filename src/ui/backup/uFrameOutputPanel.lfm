@@ -9,6 +9,8 @@ object FrameOutputPanel: TFrameOutputPanel
   Font.Color = clWindowText
   Font.Height = -12
   Font.Name = 'Segoe UI'
+  LCLVersion = '4.8.0.0'
+  ParentBackground = False
   ParentColor = False
   ParentFont = False
   TabOrder = 0
@@ -36,6 +38,7 @@ object FrameOutputPanel: TFrameOutputPanel
         ClientHeight = 30
         ClientWidth = 672
         Color = clBtnFace
+        ParentBackground = False
         ParentColor = False
         TabOrder = 0
         object lblConsoleStatus: TLabel
@@ -102,6 +105,7 @@ object FrameOutputPanel: TFrameOutputPanel
         ClientHeight = 36
         ClientWidth = 672
         Color = clBtnFace
+        ParentBackground = False
         ParentColor = False
         TabOrder = 2
         object lblStdin: TLabel
@@ -141,12 +145,12 @@ object FrameOutputPanel: TFrameOutputPanel
         object btnSendEof: TButton
           Left = 606
           Height = 23
+          Hint = 'Tutup aliran stdin (Ctrl+Z)'
           Top = 6
           Width = 58
           Anchors = [akTop, akRight]
           Caption = 'EOF'
           Enabled = False
-          Hint = 'Tutup aliran stdin (Ctrl+Z)'
           ParentShowHint = False
           ShowHint = True
           TabOrder = 2
@@ -168,6 +172,7 @@ object FrameOutputPanel: TFrameOutputPanel
         ClientHeight = 34
         ClientWidth = 672
         Color = clBtnFace
+        ParentBackground = False
         ParentColor = False
         TabOrder = 0
         object lblGradingSummary: TLabel
@@ -191,9 +196,6 @@ object FrameOutputPanel: TFrameOutputPanel
           Top = 10
           Width = 140
           Anchors = [akTop, akRight]
-          Max = 100
-          Min = 0
-          Position = 0
           Smooth = True
           TabOrder = 0
         end
@@ -234,27 +236,27 @@ object FrameOutputPanel: TFrameOutputPanel
         BorderSpacing.Left = 4
         BorderSpacing.Right = 4
         Color = clWindow
-        Columns = <
+        Columns = <        
           item
             Caption = '#'
             Width = 34
-          end
+          end        
           item
             Caption = 'Kasus Uji'
             Width = 210
-          end
+          end        
           item
             Caption = 'Tipe'
             Width = 90
-          end
+          end        
           item
             Caption = 'Status'
             Width = 84
-          end
+          end        
           item
             Caption = 'Waktu'
             Width = 68
-          end
+          end        
           item
             Caption = 'Catatan'
             Width = 170
@@ -288,6 +290,7 @@ object FrameOutputPanel: TFrameOutputPanel
         ClientWidth = 672
         Color = clBtnFace
         Constraints.MinHeight = 56
+        ParentBackground = False
         ParentColor = False
         TabOrder = 2
         object lblTestDetailHeader: TLabel
@@ -325,7 +328,6 @@ object FrameOutputPanel: TFrameOutputPanel
           ReadOnly = True
           ScrollBars = ssAutoBoth
           TabOrder = 0
-          WordWrap = True
         end
       end
     end
@@ -343,6 +345,7 @@ object FrameOutputPanel: TFrameOutputPanel
         ClientHeight = 30
         ClientWidth = 672
         Color = clBtnFace
+        ParentBackground = False
         ParentColor = False
         TabOrder = 0
         object lblHistoryInfo: TLabel
@@ -391,27 +394,27 @@ object FrameOutputPanel: TFrameOutputPanel
         BorderSpacing.Right = 4
         BorderSpacing.Bottom = 4
         Color = clWindow
-        Columns = <
+        Columns = <        
           item
             Caption = 'Waktu (UTC)'
             Width = 148
-          end
+          end        
           item
             Caption = 'Status'
             Width = 100
-          end
+          end        
           item
             Caption = 'Lulus'
             Width = 68
-          end
+          end        
           item
             Caption = 'Skor'
             Width = 56
-          end
+          end        
           item
             Caption = 'Durasi'
             Width = 72
-          end
+          end        
           item
             Caption = 'Ringkasan'
             Width = 210
@@ -426,6 +429,341 @@ object FrameOutputPanel: TFrameOutputPanel
         OnSelectItem = lvHistorySelectItem
       end
     end
+    object tsTrace: TTabSheet
+      Caption = 'Trace'
+      ClientHeight = 222
+      ClientWidth = 672
+      object pnlTraceBar: TPanel
+        Left = 0
+        Height = 34
+        Top = 0
+        Width = 672
+        Align = alTop
+        BevelOuter = bvNone
+        ClientHeight = 34
+        ClientWidth = 672
+        Color = clBtnFace
+        ParentBackground = False
+        ParentColor = False
+        TabOrder = 0
+        object btnTraceFirst: TButton
+          Left = 6
+          Height = 24
+          Hint = 'Langkah pertama'
+          Top = 5
+          Width = 30
+          Caption = '|<'
+          Enabled = False
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 0
+          OnClick = btnTraceFirstClick
+        end
+        object btnTracePrev: TButton
+          Left = 38
+          Height = 24
+          Hint = 'Langkah sebelumnya'
+          Top = 5
+          Width = 30
+          Caption = '<'
+          Enabled = False
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 1
+          OnClick = btnTracePrevClick
+        end
+        object btnTraceNext: TButton
+          Left = 70
+          Height = 24
+          Hint = 'Langkah berikutnya'
+          Top = 5
+          Width = 30
+          Caption = '>'
+          Enabled = False
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 2
+          OnClick = btnTraceNextClick
+        end
+        object btnTraceLast: TButton
+          Left = 102
+          Height = 24
+          Hint = 'Langkah terakhir'
+          Top = 5
+          Width = 30
+          Caption = '>|'
+          Enabled = False
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 3
+          OnClick = btnTraceLastClick
+        end
+        object tbTraceStep: TTrackBar
+          Left = 138
+          Height = 26
+          Top = 4
+          Width = 240
+          Max = 0
+          Position = 0
+          TickStyle = tsNone
+          OnChange = tbTraceStepChange
+          Anchors = [akTop, akLeft, akRight]
+          Enabled = False
+          TabOrder = 4
+        end
+        object lblTraceStep: TLabel
+          Left = 384
+          Height = 16
+          Top = 9
+          Width = 178
+          Alignment = taRightJustify
+          Anchors = [akTop, akRight]
+          AutoSize = False
+          Caption = 'Belum ada rekaman trace.'
+          Font.Color = clGrayText
+          Font.Height = -11
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentColor = False
+          ParentFont = False
+        end
+        object btnAskAiOnTrace: TButton
+          Left = 568
+          Height = 24
+          Hint = 'Minta Tutor AI menjelaskan langkah eksekusi saat ini'
+          Top = 5
+          Width = 98
+          Anchors = [akTop, akRight]
+          Caption = 'Tanya AI'
+          Enabled = False
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 5
+          OnClick = btnAskAiOnTraceClick
+        end
+      end
+      object pnlTraceBody: TPanel
+        Left = 0
+        Height = 156
+        Top = 34
+        Width = 672
+        Align = alClient
+        BevelOuter = bvNone
+        ClientHeight = 156
+        ClientWidth = 672
+        Color = clBtnFace
+        ParentBackground = False
+        ParentColor = False
+        TabOrder = 1
+        object lvTraceLocals: TListView
+          Left = 4
+          Height = 156
+          Top = 0
+          Width = 432
+          Align = alClient
+          BorderSpacing.Left = 4
+          BorderSpacing.Right = 2
+          Color = clWindow
+          Columns = <          
+            item
+              Caption = 'Variabel'
+              Width = 128
+            end          
+            item
+              Caption = 'Tipe'
+              Width = 78
+            end          
+            item
+              Caption = 'Nilai'
+              Width = 216
+            end>
+          GridLines = True
+          HideSelection = False
+          ReadOnly = True
+          RowSelect = True
+          TabOrder = 0
+          ViewStyle = vsReport
+          OnCustomDrawItem = lvTraceLocalsCustomDrawItem
+        end
+        object splTraceRight: TSplitter
+          Left = 438
+          Height = 156
+          Top = 0
+          Width = 4
+          Align = alRight
+          ResizeAnchor = akRight
+        end
+        object pnlTraceRight: TPanel
+          Left = 442
+          Height = 156
+          Top = 0
+          Width = 230
+          Align = alRight
+          BevelOuter = bvNone
+          ClientHeight = 156
+          ClientWidth = 230
+          Color = clBtnFace
+          Constraints.MinWidth = 150
+          ParentBackground = False
+          ParentColor = False
+          TabOrder = 1
+          object pnlTraceStack: TPanel
+            Left = 0
+            Height = 80
+            Top = 0
+            Width = 230
+            Align = alClient
+            BevelOuter = bvNone
+            ClientHeight = 80
+            ClientWidth = 230
+            Color = clBtnFace
+            ParentBackground = False
+            ParentColor = False
+            TabOrder = 0
+            object lblTraceStack: TLabel
+              Left = 4
+              Height = 15
+              Top = 2
+              Width = 222
+              Align = alTop
+              BorderSpacing.Left = 4
+              BorderSpacing.Top = 2
+              BorderSpacing.Right = 4
+              BorderSpacing.Bottom = 2
+              Caption = 'Call Stack:'
+              Font.Color = clGrayText
+              Font.Height = -11
+              Font.Name = 'Segoe UI'
+              Font.Style = [fsBold]
+              ParentColor = False
+              ParentFont = False
+            end
+            object lbTraceStack: TListBox
+              Left = 2
+              Height = 61
+              Top = 19
+              Width = 224
+              Align = alClient
+              BorderSpacing.Left = 2
+              BorderSpacing.Right = 4
+              Color = clWindow
+              Font.Color = clWindowText
+              Font.Height = -12
+              Font.Name = 'Consolas'
+              ItemHeight = 0
+              ParentFont = False
+              TabOrder = 0
+              OnDblClick = lbTraceStackDblClick
+            end
+          end
+          object splTraceStdout: TSplitter
+            Cursor = crVSplit
+            Left = 0
+            Height = 4
+            Top = 80
+            Width = 230
+            Align = alBottom
+            ResizeAnchor = akBottom
+          end
+          object pnlTraceOut: TPanel
+            Left = 0
+            Height = 72
+            Top = 84
+            Width = 230
+            Align = alBottom
+            BevelOuter = bvNone
+            ClientHeight = 72
+            ClientWidth = 230
+            Color = clBtnFace
+            Constraints.MinHeight = 48
+            ParentBackground = False
+            ParentColor = False
+            TabOrder = 1
+            object lblTraceOut: TLabel
+              Left = 4
+              Height = 15
+              Top = 2
+              Width = 222
+              Align = alTop
+              BorderSpacing.Left = 4
+              BorderSpacing.Top = 2
+              BorderSpacing.Right = 4
+              BorderSpacing.Bottom = 2
+              Caption = 'Output s.d. Langkah:'
+              Font.Color = clGrayText
+              Font.Height = -11
+              Font.Name = 'Segoe UI'
+              Font.Style = [fsBold]
+              ParentColor = False
+              ParentFont = False
+            end
+            object memTraceOut: TMemo
+              Left = 2
+              Height = 51
+              Top = 19
+              Width = 224
+              Align = alClient
+              BorderSpacing.Left = 2
+              BorderSpacing.Right = 4
+              BorderSpacing.Bottom = 2
+              Color = clWindow
+              Font.Color = clWindowText
+              Font.Height = -12
+              Font.Name = 'Consolas'
+              ParentFont = False
+              ReadOnly = True
+              ScrollBars = ssAutoBoth
+              TabOrder = 0
+            end
+          end
+        end
+      end
+      object pnlTraceStdin: TPanel
+        Left = 0
+        Height = 32
+        Top = 190
+        Width = 672
+        Align = alBottom
+        BevelOuter = bvNone
+        ClientHeight = 32
+        ClientWidth = 672
+        Color = clBtnFace
+        ParentBackground = False
+        ParentColor = False
+        TabOrder = 2
+        object lblTraceStdin: TLabel
+          Left = 8
+          Height = 15
+          Top = 8
+          Width = 64
+          Caption = 'Input Trace:'
+          ParentColor = False
+        end
+        object edtTraceStdin: TEdit
+          Left = 80
+          Height = 23
+          Top = 4
+          Width = 486
+          Anchors = [akTop, akLeft, akRight]
+          Font.Color = clWindowText
+          Font.Height = -12
+          Font.Name = 'Consolas'
+          ParentFont = False
+          TabOrder = 0
+          TextHint = 'Baris untuk input() dipisah | (contoh: Budi|25) lalu tekan Enter'
+          OnKeyDown = edtTraceStdinKeyDown
+        end
+        object btnRunTrace: TButton
+          Left = 572
+          Height = 24
+          Top = 4
+          Width = 94
+          Anchors = [akTop, akRight]
+          Caption = 'Rekam Trace'
+          TabOrder = 1
+          OnClick = btnRunTraceClick
+        end
+      end
+    end
   end
 end
-

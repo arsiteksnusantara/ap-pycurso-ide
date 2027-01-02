@@ -9,6 +9,8 @@ object FrameNavPanel: TFrameNavPanel
   Font.Color = clWindowText
   Font.Height = -12
   Font.Name = 'Segoe UI'
+  LCLVersion = '4.8.0.0'
+  ParentBackground = False
   ParentColor = False
   ParentFont = False
   TabOrder = 0
@@ -36,30 +38,44 @@ object FrameNavPanel: TFrameNavPanel
         ClientHeight = 62
         ClientWidth = 262
         Color = clBtnFace
+        ParentBackground = False
         ParentColor = False
         TabOrder = 0
         object cbCurriculum: TComboBox
           Left = 6
           Height = 23
           Top = 6
-          Width = 216
+          Width = 182
           Anchors = [akTop, akLeft, akRight]
           ItemHeight = 15
           Style = csDropDownList
           TabOrder = 0
           OnChange = cbCurriculumChange
         end
+        object btnManageCurr: TButton
+          Left = 192
+          Height = 23
+          Hint = 'Kelola / Buat Kurikulum (Manual & AI)'
+          Top = 6
+          Width = 30
+          Anchors = [akTop, akRight]
+          Caption = '✎'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 1
+          OnClick = btnManageCurrClick
+        end
         object btnRefreshCurr: TButton
           Left = 226
           Height = 23
+          Hint = 'Muat ulang daftar kurikulum'
           Top = 6
           Width = 30
           Anchors = [akTop, akRight]
           Caption = '↻'
-          Hint = 'Muat ulang daftar kurikulum'
           ParentShowHint = False
           ShowHint = True
-          TabOrder = 1
+          TabOrder = 2
           OnClick = btnRefreshCurrClick
         end
         object edtSearchCurr: TEdit
@@ -68,7 +84,7 @@ object FrameNavPanel: TFrameNavPanel
           Top = 34
           Width = 250
           Anchors = [akTop, akLeft, akRight]
-          TabOrder = 2
+          TabOrder = 3
           TextHint = 'Cari materi atau latihan...'
           OnChange = edtSearchCurrChange
         end
@@ -83,15 +99,13 @@ object FrameNavPanel: TFrameNavPanel
         BorderSpacing.Top = 2
         BorderSpacing.Right = 4
         BorderSpacing.Bottom = 2
-        Color = clWindow
         HideSelection = False
-        HotTrack = False
         Indent = 16
-        Options = [tvoAutoItemHeight, tvoKeepCollapsedNodes, tvoReadOnly, tvoRowSelect, tvoShowButtons, tvoShowLines, tvoShowRoot, tvoToolTips]
         ReadOnly = True
         RowSelect = True
         ScrollBars = ssAutoBoth
         TabOrder = 1
+        Options = [tvoAutoItemHeight, tvoKeepCollapsedNodes, tvoReadOnly, tvoRowSelect, tvoShowButtons, tvoShowLines, tvoShowRoot, tvoToolTips]
         OnCustomDrawItem = tvCurriculumCustomDrawItem
         OnDblClick = tvCurriculumDblClick
         OnKeyDown = tvCurriculumKeyDown
@@ -106,6 +120,7 @@ object FrameNavPanel: TFrameNavPanel
         ClientHeight = 46
         ClientWidth = 262
         Color = clBtnFace
+        ParentBackground = False
         ParentColor = False
         TabOrder = 2
         object lblCurrProgress: TLabel
@@ -128,9 +143,6 @@ object FrameNavPanel: TFrameNavPanel
           Top = 24
           Width = 246
           Anchors = [akTop, akLeft, akRight]
-          Max = 100
-          Min = 0
-          Position = 0
           Smooth = True
           TabOrder = 0
         end
@@ -150,6 +162,7 @@ object FrameNavPanel: TFrameNavPanel
         ClientHeight = 62
         ClientWidth = 262
         Color = clBtnFace
+        ParentBackground = False
         ParentColor = False
         TabOrder = 0
         object btnOpenFolder: TButton
@@ -174,11 +187,11 @@ object FrameNavPanel: TFrameNavPanel
         object btnRefreshFiles: TButton
           Left = 226
           Height = 24
+          Hint = 'Segarkan daftar berkas'
           Top = 6
           Width = 30
           Anchors = [akTop, akRight]
           Caption = '↻'
-          Hint = 'Segarkan daftar berkas'
           ParentShowHint = False
           ShowHint = True
           TabOrder = 2
@@ -206,15 +219,14 @@ object FrameNavPanel: TFrameNavPanel
         BorderSpacing.Top = 2
         BorderSpacing.Right = 4
         BorderSpacing.Bottom = 4
-        Color = clWindow
         HideSelection = False
         Indent = 16
-        Options = [tvoAutoItemHeight, tvoKeepCollapsedNodes, tvoReadOnly, tvoRowSelect, tvoShowButtons, tvoShowLines, tvoShowRoot, tvoToolTips]
         PopupMenu = pmFiles
         ReadOnly = True
         RowSelect = True
         ScrollBars = ssAutoBoth
         TabOrder = 1
+        Options = [tvoAutoItemHeight, tvoKeepCollapsedNodes, tvoReadOnly, tvoRowSelect, tvoShowButtons, tvoShowLines, tvoShowRoot, tvoToolTips]
         OnDblClick = tvFilesDblClick
         OnExpanding = tvFilesExpanding
         OnKeyDown = tvFilesKeyDown
@@ -258,4 +270,3 @@ object FrameNavPanel: TFrameNavPanel
     Top = 328
   end
 end
-

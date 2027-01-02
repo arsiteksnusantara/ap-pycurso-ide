@@ -10,7 +10,7 @@ uses
   uAppTypes;
 
 type
-  { Jalur workspace sementara terisolasi untuk satu sesi verifikasi. }
+  { Jalur workspace sementara terisolasi untuk satu sesi verifikasi atau trace. }
   TEphemeralWorkspace = record
     RequestId: string;
     RootDir: string;
@@ -32,7 +32,7 @@ type
 
   { Kontrak protokol Host Lazarus <-> Python Test Harness:
     generator token acak 128-bit, workspace sementara, serialisasi paket tugas JSON,
-    deserialisasi & validasi laporan JSON, sanitasi hidden test, dan agregasi skor. }
+    deserialisasi & validasi laporan JSON (grading & trace), sanitasi hidden test, dan agregasi skor. }
   TGradingContract = class
   public
     { Membangkitkan token acak kriptografis 128-bit (32 karakter heksadesimal). }
@@ -64,6 +64,9 @@ type
       AMaxCaptureBytes: Integer; const ATestCases: TTestCaseDefArray): string;
     class function BuildSingleTestTaskJson(const ARunToken, ASourceFilePath: string;
       AMaxCaptureBytes: Integer; const ATestCase: TTestCaseDef): string;
+    class function BuildTraceTaskJson(const ARunToken, ASourceFilePath: string;
+      AMaxCaptureBytes, AMaxSteps: Integer;
+      const AStdinLines: TStringArray): string;
 
     class function WritePreflightTaskFile(const AFilePath, ARunToken,
       ASourceFilePath: string; AMaxCaptureBytes: Integer;
@@ -71,6 +74,9 @@ type
     class function WriteSingleTestTaskFile(const AFilePath, ARunToken,
       ASourceFilePath: string; AMaxCaptureBytes: Integer;
       const ATestCase: TTestCaseDef; out AErrorMsg: string): Boolean;
+    class function WriteTraceTaskFile(const AFilePath, ARunToken,
+      ASourceFilePath: string; AMaxCaptureBytes, AMaxSteps: Integer;
+      const AStdinLines: TStringArray; out AErrorMsg: string): Boolean;
 
     { Deserialisasi & validasi keamanan laporan JSON (Harness -> Host). }
     class function ParsePreflightReportFile(const AReportPath,
@@ -79,6 +85,9 @@ type
     class function ParseSingleTestReportFile(const AReportPath,
       AExpectedToken: string; const ATestCase: TTestCaseDef;
       out AResult: TTestCaseResult; out AErrorMsg: string): Boolean;
+    class function ParseTraceReportFile(const AReportPath,
+      AExpectedToken: string; out AReport: TTraceReport;
+      out AErrorMsg: string): Boolean;
 
     { Sanitasi final di sisi host & pembuatan hasil sintetis (timeout/crash/skipped/cancelled). }
     class procedure SanitizeTestResult(var AResult: TTestCaseResult;
@@ -332,6 +341,44 @@ begin
   TGradingContract.SanitizeTestResult(AResult, ATestDef);
 end;
 
+procedure MarkChangedTraceVars(var ASteps: TTraceStepArray);
+var
+  I, J, K: Integer;
+  SameScope, FoundPrev: Boolean;
+begin
+  for I := 0 to High(ASteps) do
+  begin
+    SameScope := (I > 0) and
+      SameText(ASteps[I].FuncName, ASteps[I - 1].FuncName) and
+      (Length(ASteps[I].CallStack) = Length(ASteps[I - 1].CallStack));
+
+    for J := 0 to High(ASteps[I].Locals) do
+    begin
+      if not SameScope then
+      begin
+        ASteps[I].Locals[J].Changed := True;
+        Continue;
+      end;
+
+      FoundPrev := False;
+      for K := 0 to High(ASteps[I - 1].Locals) do
+      begin
+        if ASteps[I - 1].Locals[K].Name = ASteps[I].Locals[J].Name then
+        begin
+          FoundPrev := True;
+          ASteps[I].Locals[J].Changed :=
+            (ASteps[I - 1].Locals[K].ValueRepr <> ASteps[I].Locals[J].ValueRepr) or
+            (ASteps[I - 1].Locals[K].TypeName <> ASteps[I].Locals[J].TypeName);
+          Break;
+        end;
+      end;
+
+      if not FoundPrev then
+        ASteps[I].Locals[J].Changed := True;
+    end;
+  end;
+end;
+
 { TGradingContract }
 
 class function TGradingContract.GenerateRunTokenHex: string;
@@ -517,6 +564,43 @@ begin
   end;
 end;
 
+class function TGradingContract.BuildTraceTaskJson(const ARunToken,
+  ASourceFilePath: string; AMaxCaptureBytes, AMaxSteps: Integer;
+  const AStdinLines: TStringArray): string;
+var
+  RootObj: TJSONObject;
+  StdinArr: TJSONArray;
+  I, ClampedSteps: Integer;
+begin
+  ClampedSteps := AMaxSteps;
+  if ClampedSteps < MIN_TRACE_MAX_STEPS then
+    ClampedSteps := DEFAULT_TRACE_MAX_STEPS
+  else if ClampedSteps > MAX_TRACE_MAX_STEPS then
+    ClampedSteps := MAX_TRACE_MAX_STEPS;
+
+  RootObj := TJSONObject.Create;
+  try
+    RootObj.Add('schema_version', HARNESS_SCHEMA_VERSION);
+    RootObj.Add('run_token', ARunToken);
+    RootObj.Add('mode', HARNESS_MODE_TRACE);
+    RootObj.Add('source_file_path', ASourceFilePath);
+    if AMaxCaptureBytes > 0 then
+      RootObj.Add('max_capture_bytes', AMaxCaptureBytes)
+    else
+      RootObj.Add('max_capture_bytes', DEFAULT_MAX_CAPTURE_BYTES);
+    RootObj.Add('max_steps', ClampedSteps);
+
+    StdinArr := TJSONArray.Create;
+    for I := 0 to High(AStdinLines) do
+      StdinArr.Add(AStdinLines[I]);
+    RootObj.Add('stdin_lines', StdinArr);
+
+    Result := RootObj.AsJSON;
+  finally
+    RootObj.Free;
+  end;
+end;
+
 class function TGradingContract.WritePreflightTaskFile(const AFilePath,
   ARunToken, ASourceFilePath: string; AMaxCaptureBytes: Integer;
   const ATestCases: TTestCaseDefArray; out AErrorMsg: string): Boolean;
@@ -534,6 +618,17 @@ var
   JsonStr: string;
 begin
   JsonStr := BuildSingleTestTaskJson(ARunToken, ASourceFilePath, AMaxCaptureBytes, ATestCase);
+  Result := WriteTextUtf8NoBom(AFilePath, JsonStr, AErrorMsg);
+end;
+
+class function TGradingContract.WriteTraceTaskFile(const AFilePath, ARunToken,
+  ASourceFilePath: string; AMaxCaptureBytes, AMaxSteps: Integer;
+  const AStdinLines: TStringArray; out AErrorMsg: string): Boolean;
+var
+  JsonStr: string;
+begin
+  JsonStr := BuildTraceTaskJson(ARunToken, ASourceFilePath, AMaxCaptureBytes,
+    AMaxSteps, AStdinLines);
   Result := WriteTextUtf8NoBom(AFilePath, JsonStr, AErrorMsg);
 end;
 
@@ -679,6 +774,137 @@ begin
       end;
 
       PopulateResultFromJsonObj(RootObj, ATestCase, AResult);
+      Result := True;
+    finally
+      Parsed.Free;
+    end;
+  except
+    on E: Exception do
+    begin
+      AErrorMsg := E.Message;
+      Result := False;
+    end;
+  end;
+end;
+
+class function TGradingContract.ParseTraceReportFile(const AReportPath,
+  AExpectedToken: string; out AReport: TTraceReport;
+  out AErrorMsg: string): Boolean;
+var
+  Raw: RawByteString;
+  Parsed: TJSONData;
+  RootObj, StepObj, VarObj: TJSONObject;
+  StepsArr, LocalsArr, StackArr: TJSONArray;
+  SchemaVer, I, J, OutStepIdx, OutVarIdx, OutStackIdx: Integer;
+  ReportToken: string;
+  StepRec: TTraceStep;
+begin
+  Result := False;
+  AErrorMsg := '';
+  AReport := Default(TTraceReport);
+
+  if not ReadFileUtf8NoBom(AReportPath, Raw, AErrorMsg) then
+    Exit;
+
+  try
+    Parsed := GetJSON(Raw, True);
+    if (Parsed = nil) or (Parsed.JSONType <> jtObject) then
+    begin
+      Parsed.Free;
+      AErrorMsg := 'Invalid JSON root in trace report.';
+      Exit;
+    end;
+
+    try
+      RootObj := TJSONObject(Parsed);
+      SchemaVer := RootObj.Get('schema_version', 0);
+      if SchemaVer <> HARNESS_SCHEMA_VERSION then
+      begin
+        AErrorMsg := Format('Unsupported harness schema_version: %d', [SchemaVer]);
+        Exit;
+      end;
+
+      ReportToken := RootObj.Get('run_token', '');
+      if not ConstantTimeEquals(ReportToken, AExpectedToken) then
+      begin
+        AErrorMsg := 'Trace report run_token mismatch.';
+        Exit;
+      end;
+
+      AReport.Status := RootObj.Get('status', TRACE_STATUS_OK);
+      AReport.DurationMs := RootObj.Get('duration_ms', Int64(0));
+      if AReport.DurationMs < 0 then
+        AReport.DurationMs := 0;
+      AReport.Truncated := RootObj.Get('truncated', False);
+      AReport.MaxSteps := RootObj.Get('max_steps', DEFAULT_TRACE_MAX_STEPS);
+      AReport.StdOut := GetJsonNullableString(RootObj, 'stdout');
+      AReport.StdErr := GetJsonNullableString(RootObj, 'stderr');
+      AReport.ErrorMessage := GetJsonNullableString(RootObj, 'error_message');
+      AReport.Traceback := GetJsonNullableString(RootObj, 'traceback');
+
+      StepsArr := RootObj.Find('steps', jtArray) as TJSONArray;
+      if (StepsArr <> nil) and (StepsArr.Count > 0) then
+      begin
+        SetLength(AReport.Steps, StepsArr.Count);
+        OutStepIdx := 0;
+
+        for I := 0 to StepsArr.Count - 1 do
+        begin
+          if StepsArr.Items[I].JSONType <> jtObject then
+            Continue;
+
+          StepObj := TJSONObject(StepsArr.Items[I]);
+          StepRec := Default(TTraceStep);
+          StepRec.Index := StepObj.Get('index', OutStepIdx);
+          StepRec.EventKind := StrToTraceEvent(StepObj.Get('event', TRACE_EVT_LINE));
+          StepRec.LineNo := StepObj.Get('line', 0);
+          StepRec.FuncName := StepObj.Get('func_name', '<module>');
+          StepRec.StdOutDelta := GetJsonNullableString(StepObj, 'stdout_delta');
+          StepRec.ErrorMessage := GetJsonNullableString(StepObj, 'error');
+
+          LocalsArr := StepObj.Find('locals', jtArray) as TJSONArray;
+          if (LocalsArr <> nil) and (LocalsArr.Count > 0) then
+          begin
+            SetLength(StepRec.Locals, LocalsArr.Count);
+            OutVarIdx := 0;
+            for J := 0 to LocalsArr.Count - 1 do
+            begin
+              if LocalsArr.Items[J].JSONType <> jtObject then
+                Continue;
+              VarObj := TJSONObject(LocalsArr.Items[J]);
+              StepRec.Locals[OutVarIdx].Name := VarObj.Get('name', '');
+              StepRec.Locals[OutVarIdx].TypeName := VarObj.Get('type', '');
+              StepRec.Locals[OutVarIdx].ValueRepr := VarObj.Get('value', '');
+              StepRec.Locals[OutVarIdx].Changed := False;
+              Inc(OutVarIdx);
+            end;
+            SetLength(StepRec.Locals, OutVarIdx);
+          end;
+
+          StackArr := StepObj.Find('stack', jtArray) as TJSONArray;
+          if (StackArr <> nil) and (StackArr.Count > 0) then
+          begin
+            SetLength(StepRec.CallStack, StackArr.Count);
+            OutStackIdx := 0;
+            for J := 0 to StackArr.Count - 1 do
+            begin
+              if StackArr.Items[J].JSONType = jtString then
+              begin
+                StepRec.CallStack[OutStackIdx] := StackArr.Items[J].AsString;
+                Inc(OutStackIdx);
+              end;
+            end;
+            SetLength(StepRec.CallStack, OutStackIdx);
+          end;
+
+          AReport.Steps[OutStepIdx] := StepRec;
+          Inc(OutStepIdx);
+        end;
+
+        SetLength(AReport.Steps, OutStepIdx);
+        MarkChangedTraceVars(AReport.Steps);
+      end;
+
       Result := True;
     finally
       Parsed.Free;

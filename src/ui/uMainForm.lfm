@@ -38,7 +38,7 @@ object MainForm: TMainForm
       Height = 26
       Hint = 'Buat berkas Python baru (Ctrl+N)'
       Top = 5
-      Width = 64
+      Width = 58
       Caption = 'Baru'
       ParentShowHint = False
       ShowHint = True
@@ -46,11 +46,11 @@ object MainForm: TMainForm
       OnClick = miFileNewClick
     end
     object btnTbOpen: TButton
-      Left = 74
+      Left = 68
       Height = 26
       Hint = 'Buka berkas Python (Ctrl+O)'
       Top = 5
-      Width = 64
+      Width = 58
       Caption = 'Buka'
       ParentShowHint = False
       ShowHint = True
@@ -58,11 +58,11 @@ object MainForm: TMainForm
       OnClick = miFileOpenClick
     end
     object btnTbSave: TButton
-      Left = 142
+      Left = 130
       Height = 26
       Hint = 'Simpan berkas/draf aktif (Ctrl+S)'
       Top = 5
-      Width = 72
+      Width = 66
       Caption = 'Simpan'
       ParentShowHint = False
       ShowHint = True
@@ -70,18 +70,18 @@ object MainForm: TMainForm
       OnClick = miFileSaveClick
     end
     object bvlTb1: TBevel
-      Left = 220
+      Left = 202
       Height = 24
       Top = 6
       Width = 4
       Shape = bsLeftLine
     end
     object btnTbRun: TButton
-      Left = 230
+      Left = 212
       Height = 26
       Hint = 'Jalankan kode di konsol (F5)'
       Top = 5
-      Width = 86
+      Width = 84
       Caption = '▶ Jalankan'
       ParentShowHint = False
       ShowHint = True
@@ -89,39 +89,51 @@ object MainForm: TMainForm
       OnClick = miRunExecuteClick
     end
     object btnTbVerify: TButton
-      Left = 320
+      Left = 300
       Height = 26
       Hint = 'Jalankan Auto-Grading latihan aktif (F6)'
       Top = 5
-      Width = 96
+      Width = 92
       Caption = '✓ Verifikasi'
       ParentShowHint = False
       ShowHint = True
       TabOrder = 4
       OnClick = miRunVerifyClick
     end
-    object btnTbStop: TButton
-      Left = 420
+    object btnTbTrace: TButton
+      Left = 396
       Height = 26
-      Hint = 'Hentikan proses Python atau evaluasi (Shift+F5)'
+      Hint = 'Rekam & telusuri langkah eksekusi Time-Travel (F9)'
       Top = 5
-      Width = 68
+      Width = 78
+      Caption = '↺ Trace'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 5
+      OnClick = miRunTraceClick
+    end
+    object btnTbStop: TButton
+      Left = 478
+      Height = 26
+      Hint = 'Hentikan proses Python, trace, atau evaluasi (Shift+F5)'
+      Top = 5
+      Width = 66
       Caption = '■ Stop'
       Enabled = False
       ParentShowHint = False
       ShowHint = True
-      TabOrder = 5
+      TabOrder = 6
       OnClick = miRunStopClick
     end
     object bvlTb2: TBevel
-      Left = 494
+      Left = 550
       Height = 24
       Top = 6
       Width = 4
       Shape = bsLeftLine
     end
     object btnTbPrevLesson: TButton
-      Left = 504
+      Left = 560
       Height = 26
       Hint = 'Buka latihan sebelumnya'
       Top = 5
@@ -129,11 +141,11 @@ object MainForm: TMainForm
       Caption = '◀ Sebelumnya'
       ParentShowHint = False
       ShowHint = True
-      TabOrder = 6
+      TabOrder = 7
       OnClick = btnTbPrevLessonClick
     end
     object btnTbNextLesson: TButton
-      Left = 596
+      Left = 652
       Height = 26
       Hint = 'Buka latihan berikutnya'
       Top = 5
@@ -141,8 +153,21 @@ object MainForm: TMainForm
       Caption = 'Berikutnya ▶'
       ParentShowHint = False
       ShowHint = True
-      TabOrder = 7
+      TabOrder = 8
       OnClick = btnTbNextLessonClick
+    end
+    object btnTbCurrEditor: TButton
+      Left = 1018
+      Height = 26
+      Hint = 'Buka Editor Kurikulum (Manual & Generator AI)'
+      Top = 5
+      Width = 104
+      Anchors = [akTop, akRight]
+      Caption = '✎ Kurikulum'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 9
+      OnClick = miToolsCurriculumEditorClick
     end
     object btnTbToggleAi: TButton
       Left = 1126
@@ -154,7 +179,7 @@ object MainForm: TMainForm
       Caption = 'Panel AI'
       ParentShowHint = False
       ShowHint = True
-      TabOrder = 8
+      TabOrder = 10
       OnClick = miViewAiPanelClick
     end
     object btnTbSettings: TButton
@@ -167,7 +192,7 @@ object MainForm: TMainForm
       Caption = 'Pengaturan'
       ParentShowHint = False
       ShowHint = True
-      TabOrder = 9
+      TabOrder = 11
       OnClick = miToolsSettingsClick
     end
   end
@@ -406,6 +431,11 @@ object MainForm: TMainForm
         ShortCut = 117
         OnClick = miRunVerifyClick
       end
+      object miRunTrace: TMenuItem
+        Caption = '&Trace Eksekusi (Time-Travel)'
+        ShortCut = 120
+        OnClick = miRunTraceClick
+      end
       object miRunStop: TMenuItem
         Caption = '&Hentikan Proses'
         Enabled = False
@@ -463,6 +493,10 @@ object MainForm: TMainForm
         Caption = '&Hint Uji Gagal'
         OnClick = miAiHintFailedClick
       end
+      object miAiExplainTrace: TMenuItem
+        Caption = 'Jelaskan &Langkah Trace'
+        OnClick = miAiExplainTraceClick
+      end
       object miAiVariation: TMenuItem
         Caption = '&Variasi Soal'
         OnClick = miAiVariationClick
@@ -470,6 +504,10 @@ object MainForm: TMainForm
       object miAiRefactor: TMenuItem
         Caption = '&Refactor Kode'
         OnClick = miAiRefactorClick
+      end
+      object miAiGenCurriculum: TMenuItem
+        Caption = '&Generator Kurikulum AI...'
+        OnClick = miAiGenCurriculumClick
       end
       object miAiSep1: TMenuItem
         Caption = '-'
@@ -481,6 +519,13 @@ object MainForm: TMainForm
     end
     object miTools: TMenuItem
       Caption = '&Alat'
+      object miToolsCurriculumEditor: TMenuItem
+        Caption = '&Editor Kurikulum (Manual & AI)...'
+        OnClick = miToolsCurriculumEditorClick
+      end
+      object miToolsSep1: TMenuItem
+        Caption = '-'
+      end
       object miToolsDetectPython: TMenuItem
         Caption = '&Deteksi Interpreter Python...'
         OnClick = miToolsDetectPythonClick

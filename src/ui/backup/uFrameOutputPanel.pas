@@ -239,7 +239,7 @@ procedure TFrameOutputPanel.InitializePanel;
 begin
   ApplyConsoleBufferLimitKB(ConfigMgr.Config.Python.ConsoleMaxBufferKB);
   ApplyLocalization;
-  SetActiveTabIndex(ConfigMgr.Config.Layout.OutputActiveTab);
+  SetActiveTabIndex(0);
   SetStdinEnabled(False);
 end;
 
@@ -954,4 +954,3 @@ begin
 end;
 
 end.
-

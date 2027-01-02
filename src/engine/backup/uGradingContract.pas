@@ -39,9 +39,10 @@ type
     class function GenerateRunTokenHex: string;
 
     { Membuat folder sementara %TEMP%\<Prefix>\<RequestId>\ beserta sandbox_cwd\ dan user_code.py. }
+    class function CreateWorkspace(const AUserCode, APrefix: string;
+      out AWorkspace: TEphemeralWorkspace; out AErrorMsg: string): Boolean; overload;
     class function CreateWorkspace(const AUserCode: string;
-      const APrefix: string = DEFAULT_TEMP_WS_PREFIX;
-      out AWorkspace: TEphemeralWorkspace; out AErrorMsg: string): Boolean;
+      out AWorkspace: TEphemeralWorkspace; out AErrorMsg: string): Boolean; overload;
 
     { Menghapus seluruh isi workspace sementara secara rekursif (termasuk berkas read-only). }
     class function CleanupWorkspace(const AWorkspace: TEphemeralWorkspace): Boolean;
@@ -389,8 +390,8 @@ begin
   end;
 end;
 
-class function TGradingContract.CreateWorkspace(const AUserCode: string;
-  const APrefix: string; out AWorkspace: TEphemeralWorkspace;
+class function TGradingContract.CreateWorkspace(const AUserCode,
+  APrefix: string; out AWorkspace: TEphemeralWorkspace;
   out AErrorMsg: string): Boolean;
 var
   BaseTemp, PrefixName, ReqId, RootPath, SandboxPath, CodePath: string;
@@ -426,6 +427,12 @@ begin
   AWorkspace.SandboxCwd := SandboxPath;
   AWorkspace.SourceFilePath := CodePath;
   Result := True;
+end;
+
+class function TGradingContract.CreateWorkspace(const AUserCode: string;
+  out AWorkspace: TEphemeralWorkspace; out AErrorMsg: string): Boolean;
+begin
+  Result := CreateWorkspace(AUserCode, DEFAULT_TEMP_WS_PREFIX, AWorkspace, AErrorMsg);
 end;
 
 class function TGradingContract.CleanupWorkspace(
@@ -840,4 +847,3 @@ begin
 end;
 
 end.
-

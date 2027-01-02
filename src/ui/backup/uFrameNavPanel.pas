@@ -754,7 +754,7 @@ begin
           Files.Add(SR.Name);
       until FindNext(SR) <> 0;
     finally
-      FindClose(SR);
+      SysUtils.FindClose(SR);
     end;
 
     Dirs.CustomSort(@CompareCaseInsensitive);
@@ -1088,7 +1088,7 @@ begin
   if FFileRefs[Idx].IsDir then
     Deleted := RemoveFolderRecursiveW(TargetPath)
   else
-    Deleted := DeleteFile(TargetPath);
+    Deleted := SysUtils.DeleteFile(TargetPath);
 
   if not Deleted then
   begin
@@ -1135,4 +1135,3 @@ begin
 end;
 
 end.
-

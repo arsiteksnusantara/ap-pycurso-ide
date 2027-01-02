@@ -347,11 +347,12 @@ end;
 class function TFrameAiPanel.ActionDisplayTitle(AActionKind: TAiActionKind): string;
 begin
   case AActionKind of
-    aakExplain:    Result := Tr('ai.act_explain', 'Jelaskan Kode');
-    aakFixError:   Result := Tr('ai.act_fix_error', 'Perbaiki Error');
-    aakHintFailed: Result := Tr('ai.act_hint_failed', 'Hint Uji Gagal');
-    aakVariation:  Result := Tr('ai.act_variation', 'Variasi Soal');
-    aakRefactor:   Result := Tr('ai.act_refactor', 'Refactor Kode');
+    aakExplain:          Result := Tr('ai.act_explain', 'Jelaskan Kode');
+    aakFixError:         Result := Tr('ai.act_fix_error', 'Perbaiki Error');
+    aakHintFailed:       Result := Tr('ai.act_hint_failed', 'Hint Uji Gagal');
+    aakVariation:        Result := Tr('ai.act_variation', 'Variasi Soal');
+    aakRefactor:         Result := Tr('ai.act_refactor', 'Refactor Kode');
+    aakExplainTraceStep: Result := Tr('ai.act_explain_trace', 'Jelaskan Langkah Trace');
   else
     Result := '';
   end;
@@ -399,6 +400,7 @@ var
   Payload: TAiContextPayload;
   Messages: TAiChatMessageArray;
   HeaderRole, DisplayPrompt: string;
+  StepNum: Integer;
 begin
   if GetIsBusy then
     Exit;
@@ -415,6 +417,7 @@ begin
   WaitAndFreeWorker;
 
   Payload := Default(TAiContextPayload);
+  Payload.TraceStepIndex := -1;
   if Assigned(FOnBuildContext) then
     FOnBuildContext(Self, AActionKind, AUserPrompt, FCurrentHintLevel, Payload)
   else
@@ -426,6 +429,17 @@ begin
     Payload.UserPrompt := Trim(AUserPrompt);
   end;
 
+  if (AActionKind = aakExplainTraceStep) and (Payload.TraceLineNo <= 0) and
+     (Trim(Payload.TraceLocalsSummary) = '') then
+  begin
+    MessageDlg(
+      Tr('ai.no_trace_step',
+        'Belum ada langkah eksekusi trace yang aktif. Jalankan Rekam Trace terlebih dahulu.'),
+      mtInformation, [mbOK], 0
+    );
+    Exit;
+  end;
+
   Messages := TAiContextBuilder.BuildConversationMessages(
     Payload, FHistory, DEFAULT_AI_MAX_HISTORY
   );
@@ -433,8 +447,16 @@ begin
   DisplayPrompt := Trim(AUserPrompt);
   if DisplayPrompt = '' then
     DisplayPrompt := ActionDisplayTitle(AActionKind);
+
   if AActionKind = aakHintFailed then
-    DisplayPrompt := Format('%s (Level %d/3)', [DisplayPrompt, FCurrentHintLevel]);
+    DisplayPrompt := Format('%s (Level %d/3)', [DisplayPrompt, FCurrentHintLevel])
+  else if (AActionKind = aakExplainTraceStep) and (Payload.TraceLineNo > 0) then
+  begin
+    StepNum := Payload.TraceStepIndex + 1;
+    if StepNum < 1 then
+      StepNum := 1;
+    DisplayPrompt := Format('%s (#%d, Ln %d)', [DisplayPrompt, StepNum, Payload.TraceLineNo]);
+  end;
   FActiveUserDisplay := DisplayPrompt;
 
   if memChat.Text <> '' then
@@ -713,4 +735,3 @@ begin
 end;
 
 end.
-

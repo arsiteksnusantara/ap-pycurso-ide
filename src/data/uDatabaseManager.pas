@@ -71,6 +71,13 @@ type
     function GetUserVersion(AUseCurriculumConn: Boolean = False): Integer;
     function IsCurriculumEmpty: Boolean;
 
+    { Pemeliharaan & sinkronisasi untuk Editor Kurikulum (manual & AI). }
+    function CheckpointCurriculum: Boolean;
+    function BackupCurriculumDb(out ABackupPath: string): Boolean;
+    function ReattachCurriculum: Boolean;
+    function DeleteProgressForCurriculum(const ACurriculumId: string): Boolean;
+    function CleanupOrphanedProgress: Boolean;
+
     property Initialized: Boolean read FInitialized;
     property CurriculumDbPath: string read FCurriculumDbPath;
     property ProgressDbPath: string read FProgressDbPath;
@@ -645,6 +652,160 @@ begin
   end;
 end;
 
+function TDatabaseManager.CheckpointCurriculum: Boolean;
+begin
+  Lock;
+  try
+    Result := False;
+    if (not FInitialized) or (FCurriculumConn = nil) or (not FCurriculumConn.Connected) then
+      Exit;
+    try
+      FCurriculumConn.ExecuteDirect('PRAGMA wal_checkpoint(PASSIVE);');
+      Result := True;
+    except
+      on E: Exception do
+        FLastError := E.Message;
+    end;
+  finally
+    Unlock;
+  end;
+end;
+
+function TDatabaseManager.BackupCurriculumDb(out ABackupPath: string): Boolean;
+var
+  SrcW, DstW: UnicodeString;
+begin
+  ABackupPath := '';
+  Lock;
+  try
+    Result := False;
+    if (not FInitialized) or (FCurriculumDbPath = '') or (not FileExists(FCurriculumDbPath)) then
+    begin
+      FLastError := 'Curriculum database is not initialized.';
+      Exit;
+    end;
+
+    try
+      if (FCurriculumConn <> nil) and FCurriculumConn.Connected then
+        FCurriculumConn.ExecuteDirect('PRAGMA wal_checkpoint(PASSIVE);');
+    except
+      { Tetap lanjutkan penyalinan meski checkpoint pasif sibuk }
+    end;
+
+    ABackupPath := FCurriculumDbPath + CURR_DB_BACKUP_SUFFIX;
+    SrcW := UnicodeString(FCurriculumDbPath);
+    DstW := UnicodeString(ABackupPath);
+    if CopyFileW(PWideChar(SrcW), PWideChar(DstW), False) then
+      Result := True
+    else
+    begin
+      FLastError := SysErrorMessage(GetLastError);
+      ABackupPath := '';
+    end;
+  finally
+    Unlock;
+  end;
+end;
+
+function TDatabaseManager.ReattachCurriculum: Boolean;
+begin
+  Lock;
+  try
+    Result := False;
+    if (not FInitialized) or (FProgressConn = nil) or (not FProgressConn.Connected) then
+      Exit;
+    try
+      DetachCurriculumFromProgress;
+      AttachCurriculumToProgress;
+      Result := True;
+    except
+      on E: Exception do
+        FLastError := E.Message;
+    end;
+  finally
+    Unlock;
+  end;
+end;
+
+function TDatabaseManager.DeleteProgressForCurriculum(
+  const ACurriculumId: string): Boolean;
+var
+  Q: TSQLQuery;
+  CleanId: string;
+begin
+  CleanId := Trim(ACurriculumId);
+  if CleanId = '' then
+    Exit(True);
+
+  Lock;
+  try
+    Result := False;
+    if (not FInitialized) or (FProgressConn = nil) or (not FProgressConn.Connected) then
+      Exit;
+
+    BeginTransaction(False);
+    try
+      Q := CreateQuery(False);
+      try
+        Q.SQL.Text :=
+          'DELETE FROM submission_attempts ' +
+          'WHERE lesson_id IN (SELECT lesson_id FROM lesson_progress WHERE curriculum_id = :cid);';
+        Q.ParamByName('cid').AsString := CleanId;
+        Q.ExecSQL;
+
+        Q.SQL.Text := 'DELETE FROM lesson_progress WHERE curriculum_id = :cid;';
+        Q.ParamByName('cid').AsString := CleanId;
+        Q.ExecSQL;
+      finally
+        Q.Free;
+      end;
+
+      CommitTransaction(False);
+      Result := True;
+    except
+      on E: Exception do
+      begin
+        RollbackTransaction(False);
+        FLastError := E.Message;
+      end;
+    end;
+  finally
+    Unlock;
+  end;
+end;
+
+function TDatabaseManager.CleanupOrphanedProgress: Boolean;
+begin
+  Lock;
+  try
+    Result := False;
+    if (not FInitialized) or (FProgressConn = nil) or (not FProgressConn.Connected) then
+      Exit;
+
+    BeginTransaction(False);
+    try
+      FProgressConn.ExecuteDirect(
+        'DELETE FROM submission_attempts ' +
+        'WHERE lesson_id NOT IN (SELECT lesson_id FROM ' + DB_ATTACH_ALIAS + '.lessons);'
+      );
+      FProgressConn.ExecuteDirect(
+        'DELETE FROM lesson_progress ' +
+        'WHERE lesson_id NOT IN (SELECT lesson_id FROM ' + DB_ATTACH_ALIAS + '.lessons);'
+      );
+      CommitTransaction(False);
+      Result := True;
+    except
+      on E: Exception do
+      begin
+        RollbackTransaction(False);
+        FLastError := E.Message;
+      end;
+    end;
+  finally
+    Unlock;
+  end;
+end;
+
 function DbMgr: TDatabaseManager;
 begin
   if GDatabaseManager = nil then
@@ -656,4 +817,3 @@ finalization
   FreeAndNil(GDatabaseManager);
 
 end.
-

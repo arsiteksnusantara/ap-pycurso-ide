@@ -1,0 +1,1423 @@
+object FormCurriculumEditor: TFormCurriculumEditor
+  Left = 180
+  Height = 720
+  Top = 80
+  Width = 1120
+  Caption = 'Editor Kurikulum (Manual & Generator AI)'
+  ClientHeight = 720
+  ClientWidth = 1120
+  Color = clBtnFace
+  Constraints.MinHeight = 600
+  Constraints.MinWidth = 920
+  Font.Color = clWindowText
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  KeyPreview = True
+  Position = poMainFormCenter
+  LCLVersion = '4.8.0.0'
+  OnCloseQuery = FormCloseQuery
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  OnKeyDown = FormKeyDown
+  object pnlTopBar: TPanel
+    Left = 0
+    Height = 44
+    Top = 0
+    Width = 1120
+    Align = alTop
+    BevelOuter = bvLowered
+    ClientHeight = 44
+    ClientWidth = 1120
+    Color = clBtnFace
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object lblSelectCurr: TLabel
+      Left = 10
+      Height = 15
+      Top = 14
+      Width = 58
+      Caption = 'Kurikulum:'
+      ParentColor = False
+    end
+    object cbCurricula: TComboBox
+      Left = 80
+      Height = 23
+      Top = 10
+      Width = 240
+      ItemHeight = 15
+      Style = csDropDownList
+      TabOrder = 0
+      OnChange = cbCurriculaChange
+    end
+    object btnNewCurr: TButton
+      Left = 328
+      Height = 26
+      Top = 9
+      Width = 76
+      Caption = '+ Baru'
+      TabOrder = 1
+      OnClick = btnNewCurrClick
+    end
+    object btnDupCurr: TButton
+      Left = 408
+      Height = 26
+      Top = 9
+      Width = 80
+      Caption = 'Duplikat'
+      TabOrder = 2
+      OnClick = btnDupCurrClick
+    end
+    object btnDeleteCurr: TButton
+      Left = 492
+      Height = 26
+      Top = 9
+      Width = 72
+      Caption = 'Hapus'
+      TabOrder = 3
+      OnClick = btnDeleteCurrClick
+    end
+    object bvlTop1: TBevel
+      Left = 572
+      Height = 24
+      Top = 10
+      Width = 4
+      Shape = bsLeftLine
+    end
+    object btnImportJson: TButton
+      Left = 584
+      Height = 26
+      Top = 9
+      Width = 96
+      Caption = 'Impor JSON...'
+      TabOrder = 4
+      OnClick = btnImportJsonClick
+    end
+    object btnExportJson: TButton
+      Left = 684
+      Height = 26
+      Top = 9
+      Width = 96
+      Caption = 'Ekspor JSON...'
+      TabOrder = 5
+      OnClick = btnExportJsonClick
+    end
+    object btnGotoAiGen: TButton
+      Left = 960
+      Height = 26
+      Top = 9
+      Width = 148
+      Anchors = [akTop, akRight]
+      Caption = '★ Generator AI...'
+      Font.Color = 10100586
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      Font.Style = [fsBold]
+      ParentFont = False
+      TabOrder = 6
+      OnClick = btnGotoAiGenClick
+    end
+  end
+  object pnlBody: TPanel
+    Left = 0
+    Height = 628
+    Top = 44
+    Width = 1120
+    Align = alClient
+    BevelOuter = bvNone
+    ClientHeight = 628
+    ClientWidth = 1120
+    ParentBackground = False
+    TabOrder = 1
+    object pnlLeftTree: TPanel
+      Left = 0
+      Height = 628
+      Top = 0
+      Width = 300
+      Align = alLeft
+      BevelOuter = bvNone
+      ClientHeight = 628
+      ClientWidth = 300
+      Constraints.MinWidth = 230
+      ParentBackground = False
+      TabOrder = 0
+      object pnlTreeHeader: TPanel
+        Left = 0
+        Height = 64
+        Top = 0
+        Width = 300
+        Align = alTop
+        BevelOuter = bvNone
+        ClientHeight = 64
+        ClientWidth = 300
+        ParentBackground = False
+        TabOrder = 0
+        object lblTreeTitle: TLabel
+          Left = 8
+          Height = 15
+          Top = 6
+          Width = 118
+          Caption = 'Struktur Bab & Latihan'
+          Font.Color = clWindowText
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Style = [fsBold]
+          ParentColor = False
+          ParentFont = False
+        end
+        object btnAddChapter: TButton
+          Left = 8
+          Height = 24
+          Top = 30
+          Width = 72
+          Caption = '+ Bab'
+          TabOrder = 0
+          OnClick = btnAddChapterClick
+        end
+        object btnAddLesson: TButton
+          Left = 84
+          Height = 24
+          Top = 30
+          Width = 82
+          Caption = '+ Latihan'
+          TabOrder = 1
+          OnClick = btnAddLessonClick
+        end
+        object btnNodeUp: TButton
+          Left = 172
+          Height = 24
+          Hint = 'Geser ke atas'
+          Top = 30
+          Width = 28
+          Caption = '↑'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 2
+          OnClick = btnNodeUpClick
+        end
+        object btnNodeDown: TButton
+          Left = 204
+          Height = 24
+          Hint = 'Geser ke bawah'
+          Top = 30
+          Width = 28
+          Caption = '↓'
+          ParentShowHint = False
+          ShowHint = True
+          TabOrder = 3
+          OnClick = btnNodeDownClick
+        end
+        object btnDeleteNode: TButton
+          Left = 236
+          Height = 24
+          Top = 30
+          Width = 56
+          Anchors = [akTop, akLeft, akRight]
+          Caption = 'Hapus'
+          TabOrder = 4
+          OnClick = btnDeleteNodeClick
+        end
+      end
+      object tvStructure: TTreeView
+        Left = 8
+        Height = 556
+        Top = 64
+        Width = 284
+        Align = alClient
+        BorderSpacing.Left = 8
+        BorderSpacing.Right = 8
+        BorderSpacing.Bottom = 8
+        HideSelection = False
+        Indent = 16
+        ReadOnly = True
+        RowSelect = True
+        ScrollBars = ssAutoBoth
+        TabOrder = 1
+        Options = [tvoAutoItemHeight, tvoKeepCollapsedNodes, tvoReadOnly, tvoRowSelect, tvoShowButtons, tvoShowLines, tvoShowRoot, tvoToolTips]
+        OnSelectionChanged = tvStructureSelectionChanged
+      end
+    end
+    object splMain: TSplitter
+      Left = 300
+      Height = 628
+      Top = 0
+      Width = 4
+    end
+    object pcEditor: TPageControl
+      Left = 304
+      Height = 620
+      Top = 4
+      Width = 812
+      ActivePage = tsCurriculum
+      Align = alClient
+      BorderSpacing.Top = 4
+      BorderSpacing.Right = 4
+      BorderSpacing.Bottom = 4
+      TabIndex = 0
+      TabOrder = 1
+      object tsCurriculum: TTabSheet
+        Caption = 'Metadata Kurikulum'
+        ClientHeight = 592
+        ClientWidth = 804
+        object gbCurrMeta: TGroupBox
+          Left = 12
+          Height = 360
+          Top = 12
+          Width = 780
+          Anchors = [akTop, akLeft, akRight]
+          Caption = 'Informasi Utama Kurikulum'
+          ClientHeight = 340
+          ClientWidth = 776
+          ParentBackground = False
+          TabOrder = 0
+          object lblCurrId: TLabel
+            Left = 16
+            Height = 15
+            Top = 20
+            Width = 72
+            Caption = 'ID Kurikulum:'
+            ParentColor = False
+          end
+          object edtCurrId: TEdit
+            Left = 144
+            Height = 23
+            Top = 16
+            Width = 260
+            TabOrder = 0
+            OnEditingDone = CurrFieldChanged
+          end
+          object lblCurrVersion: TLabel
+            Left = 432
+            Height = 15
+            Top = 20
+            Width = 27
+            Caption = 'Versi:'
+            ParentColor = False
+          end
+          object edtCurrVersion: TEdit
+            Left = 500
+            Height = 23
+            Top = 16
+            Width = 120
+            TabOrder = 1
+            OnEditingDone = CurrFieldChanged
+          end
+          object lblCurrTitle: TLabel
+            Left = 16
+            Height = 15
+            Top = 54
+            Width = 89
+            Caption = 'Judul Kurikulum:'
+            ParentColor = False
+          end
+          object edtCurrTitle: TEdit
+            Left = 144
+            Height = 23
+            Top = 50
+            Width = 612
+            Anchors = [akTop, akLeft, akRight]
+            TabOrder = 2
+            OnEditingDone = CurrFieldChanged
+          end
+          object lblCurrAuthor: TLabel
+            Left = 16
+            Height = 15
+            Top = 88
+            Width = 55
+            Caption = 'Penyusun:'
+            ParentColor = False
+          end
+          object edtCurrAuthor: TEdit
+            Left = 144
+            Height = 23
+            Top = 84
+            Width = 260
+            TabOrder = 3
+            OnEditingDone = CurrFieldChanged
+          end
+          object lblCurrPolicy: TLabel
+            Left = 432
+            Height = 15
+            Top = 88
+            Width = 87
+            Caption = 'Kebijakan Akses:'
+            ParentColor = False
+          end
+          object cbCurrPolicy: TComboBox
+            Left = 540
+            Height = 23
+            Top = 84
+            Width = 216
+            Anchors = [akTop, akLeft, akRight]
+            ItemHeight = 15
+            Style = csDropDownList
+            TabOrder = 4
+            OnChange = CurrFieldChanged
+          end
+          object lblCurrDesc: TLabel
+            Left = 16
+            Height = 15
+            Top = 124
+            Width = 50
+            Caption = 'Deskripsi:'
+            ParentColor = False
+          end
+          object memCurrDesc: TMemo
+            Left = 144
+            Height = 196
+            Top = 120
+            Width = 612
+            Anchors = [akTop, akLeft, akRight, akBottom]
+            ScrollBars = ssAutoVertical
+            TabOrder = 5
+            OnEditingDone = CurrFieldChanged
+          end
+        end
+        object lblCurrStats: TLabel
+          Left = 16
+          Height = 15
+          Top = 386
+          Width = 772
+          Anchors = [akTop, akLeft, akRight]
+          AutoSize = False
+          Caption = 'Ringkasan: 0 bab, 0 latihan, 0 kasus uji.'
+          Font.Color = clGrayText
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          ParentColor = False
+          ParentFont = False
+        end
+      end
+      object tsChapter: TTabSheet
+        Caption = 'Detail Bab'
+        ClientHeight = 592
+        ClientWidth = 804
+        object gbChapterMeta: TGroupBox
+          Left = 12
+          Height = 360
+          Top = 12
+          Width = 780
+          Anchors = [akTop, akLeft, akRight]
+          Caption = 'Pengaturan Bab Terpilih'
+          ClientHeight = 340
+          ClientWidth = 776
+          ParentBackground = False
+          TabOrder = 0
+          object lblChapId: TLabel
+            Left = 16
+            Height = 15
+            Top = 20
+            Width = 37
+            Caption = 'ID Bab:'
+            ParentColor = False
+          end
+          object edtChapId: TEdit
+            Left = 152
+            Height = 23
+            Top = 16
+            Width = 260
+            TabOrder = 0
+            OnEditingDone = ChapterFieldChanged
+          end
+          object lblChapMinRatio: TLabel
+            Left = 436
+            Height = 15
+            Top = 20
+            Width = 132
+            Caption = 'Rasio Lulus Min (0.0-1.0):'
+            ParentColor = False
+          end
+          object fseChapMinRatio: TFloatSpinEdit
+            Left = 600
+            Height = 23
+            Top = 16
+            Width = 96
+            Increment = 0.1
+            MaxValue = 1
+            TabOrder = 1
+            Value = 0.8
+            OnEditingDone = ChapterFieldChanged
+          end
+          object lblChapTitle: TLabel
+            Left = 16
+            Height = 15
+            Top = 54
+            Width = 54
+            Caption = 'Judul Bab:'
+            ParentColor = False
+          end
+          object edtChapTitle: TEdit
+            Left = 152
+            Height = 23
+            Top = 50
+            Width = 604
+            Anchors = [akTop, akLeft, akRight]
+            TabOrder = 2
+            OnEditingDone = ChapterFieldChanged
+          end
+          object lblChapPrereq: TLabel
+            Left = 16
+            Height = 15
+            Top = 88
+            Width = 74
+            Caption = 'Bab Prasyarat:'
+            ParentColor = False
+          end
+          object cbChapPrereq: TComboBox
+            Left = 152
+            Height = 23
+            Top = 84
+            Width = 360
+            ItemHeight = 15
+            Style = csDropDownList
+            TabOrder = 3
+            OnChange = ChapterFieldChanged
+          end
+          object lblChapSummary: TLabel
+            Left = 16
+            Height = 15
+            Top = 124
+            Width = 80
+            Caption = 'Ringkasan Bab:'
+            ParentColor = False
+          end
+          object memChapSummary: TMemo
+            Left = 152
+            Height = 196
+            Top = 120
+            Width = 604
+            Anchors = [akTop, akLeft, akRight, akBottom]
+            ScrollBars = ssAutoVertical
+            TabOrder = 4
+            OnEditingDone = ChapterFieldChanged
+          end
+        end
+      end
+      object tsLesson: TTabSheet
+        Caption = 'Detail Latihan'
+        ClientHeight = 592
+        ClientWidth = 804
+        object pcLesson: TPageControl
+          Left = 4
+          Height = 584
+          Top = 4
+          Width = 796
+          ActivePage = tsLessonInfo
+          Align = alClient
+          BorderSpacing.Around = 4
+          TabIndex = 0
+          TabOrder = 0
+          object tsLessonInfo: TTabSheet
+            Caption = 'Info & Instruksi'
+            ClientHeight = 556
+            ClientWidth = 788
+            object pnlLessonTop: TPanel
+              Left = 0
+              Height = 118
+              Top = 0
+              Width = 788
+              Align = alTop
+              BevelOuter = bvNone
+              ClientHeight = 118
+              ClientWidth = 788
+              ParentBackground = False
+              TabOrder = 0
+              object lblLesId: TLabel
+                Left = 10
+                Height = 15
+                Top = 14
+                Width = 56
+                Caption = 'ID Latihan:'
+                ParentColor = False
+              end
+              object edtLesId: TEdit
+                Left = 114
+                Height = 23
+                Top = 10
+                Width = 220
+                TabOrder = 0
+                OnEditingDone = LessonFieldChanged
+              end
+              object lblLesType: TLabel
+                Left = 352
+                Height = 15
+                Top = 14
+                Width = 68
+                Caption = 'Tipe Latihan:'
+                ParentColor = False
+              end
+              object cbLesType: TComboBox
+                Left = 438
+                Height = 23
+                Top = 10
+                Width = 140
+                ItemHeight = 15
+                Style = csDropDownList
+                TabOrder = 1
+                OnChange = LessonFieldChanged
+              end
+              object chkLesRequired: TCheckBox
+                Left = 596
+                Height = 19
+                Top = 12
+                Width = 145
+                Caption = 'Wajib Lulus (Syarat Bab)'
+                Checked = True
+                State = cbChecked
+                TabOrder = 2
+                OnChange = LessonFieldChanged
+              end
+              object lblLesTitle: TLabel
+                Left = 10
+                Height = 15
+                Top = 48
+                Width = 73
+                Caption = 'Judul Latihan:'
+                ParentColor = False
+              end
+              object edtLesTitle: TEdit
+                Left = 114
+                Height = 23
+                Top = 44
+                Width = 662
+                Anchors = [akTop, akLeft, akRight]
+                TabOrder = 3
+                OnEditingDone = LessonFieldChanged
+              end
+              object lblLesTimeout: TLabel
+                Left = 10
+                Height = 15
+                Top = 82
+                Width = 75
+                Caption = 'Timeout (ms):'
+                ParentColor = False
+              end
+              object seLesTimeout: TSpinEdit
+                Left = 114
+                Height = 23
+                Top = 78
+                Width = 100
+                Increment = 500
+                MaxValue = 30000
+                MinValue = 500
+                TabOrder = 4
+                Value = 3000
+                OnEditingDone = LessonFieldChanged
+              end
+              object lblLesUnlock: TLabel
+                Left = 240
+                Height = 15
+                Top = 82
+                Width = 163
+                Caption = 'Buka Solusi Setelah Percobaan:'
+                ParentColor = False
+              end
+              object seLesUnlockAfter: TSpinEdit
+                Left = 438
+                Height = 23
+                Top = 78
+                Width = 80
+                MaxValue = 50
+                TabOrder = 5
+                Value = 3
+                OnEditingDone = LessonFieldChanged
+              end
+            end
+            object lblLesInstr: TLabel
+              Left = 10
+              Height = 15
+              Top = 122
+              Width = 768
+              Align = alTop
+              BorderSpacing.Left = 10
+              BorderSpacing.Top = 4
+              BorderSpacing.Right = 10
+              BorderSpacing.Bottom = 2
+              Caption = 'Instruksi Latihan (Markdown):'
+              ParentColor = False
+            end
+            object memLesInstr: TMemo
+              Left = 10
+              Height = 407
+              Top = 139
+              Width = 768
+              Align = alClient
+              BorderSpacing.Left = 10
+              BorderSpacing.Right = 10
+              BorderSpacing.Bottom = 10
+              Font.Color = clWindowText
+              Font.Height = -12
+              Font.Name = 'Segoe UI'
+              ParentFont = False
+              ScrollBars = ssAutoVertical
+              TabOrder = 1
+              OnEditingDone = LessonFieldChanged
+            end
+          end
+          object tsLessonCode: TTabSheet
+            Caption = 'Kode Awal & Solusi'
+            ClientHeight = 556
+            ClientWidth = 788
+            object pnlStarterHost: TPanel
+              Left = 0
+              Height = 266
+              Top = 0
+              Width = 788
+              Align = alTop
+              BevelOuter = bvNone
+              ClientHeight = 266
+              ClientWidth = 788
+              ParentBackground = False
+              TabOrder = 0
+              object lblStarterCode: TLabel
+                Left = 8
+                Height = 15
+                Top = 6
+                Width = 772
+                Align = alTop
+                BorderSpacing.Left = 8
+                BorderSpacing.Top = 6
+                BorderSpacing.Right = 8
+                BorderSpacing.Bottom = 2
+                Caption = 'Kode Awal (Starter Code - Python 3):'
+                Font.Style = [fsBold]
+                ParentColor = False
+                ParentFont = False
+              end
+              object memStarterCode: TMemo
+                Left = 8
+                Height = 239
+                Top = 23
+                Width = 772
+                Align = alClient
+                BorderSpacing.Left = 8
+                BorderSpacing.Right = 8
+                BorderSpacing.Bottom = 4
+                Font.Color = clWindowText
+                Font.Height = -13
+                Font.Name = 'Consolas'
+                ParentFont = False
+                ScrollBars = ssAutoBoth
+                TabOrder = 0
+                WantTabs = True
+                WordWrap = False
+                OnEditingDone = LessonFieldChanged
+              end
+            end
+            object splLessonCode: TSplitter
+              Cursor = crVSplit
+              Left = 0
+              Height = 4
+              Top = 266
+              Width = 788
+              Align = alTop
+              ResizeAnchor = akTop
+            end
+            object pnlSolutionHost: TPanel
+              Left = 0
+              Height = 286
+              Top = 270
+              Width = 788
+              Align = alClient
+              BevelOuter = bvNone
+              ClientHeight = 286
+              ClientWidth = 788
+              ParentBackground = False
+              TabOrder = 1
+              object lblSolutionCode: TLabel
+                Left = 8
+                Height = 15
+                Top = 6
+                Width = 772
+                Align = alTop
+                BorderSpacing.Left = 8
+                BorderSpacing.Top = 6
+                BorderSpacing.Right = 8
+                BorderSpacing.Bottom = 2
+                Caption = 'Solusi Referensi (Solution Code - Tidak Pernah Dikirim ke Tutor AI):'
+                Font.Style = [fsBold]
+                ParentColor = False
+                ParentFont = False
+              end
+              object memSolutionCode: TMemo
+                Left = 8
+                Height = 255
+                Top = 23
+                Width = 772
+                Align = alClient
+                BorderSpacing.Left = 8
+                BorderSpacing.Right = 8
+                BorderSpacing.Bottom = 8
+                Font.Color = clWindowText
+                Font.Height = -13
+                Font.Name = 'Consolas'
+                ParentFont = False
+                ScrollBars = ssAutoBoth
+                TabOrder = 0
+                WantTabs = True
+                WordWrap = False
+                OnEditingDone = LessonFieldChanged
+              end
+            end
+          end
+          object tsLessonHints: TTabSheet
+            Caption = 'Petunjuk (1-3)'
+            ClientHeight = 556
+            ClientWidth = 788
+            object lblHint1: TLabel
+              Left = 10
+              Height = 15
+              Top = 10
+              Width = 190
+              Caption = 'Petunjuk Level 1 (Arahan Konsep):'
+              Font.Style = [fsBold]
+              ParentColor = False
+              ParentFont = False
+            end
+            object memHint1: TMemo
+              Left = 10
+              Height = 140
+              Top = 30
+              Width = 768
+              Anchors = [akTop, akLeft, akRight]
+              ScrollBars = ssAutoVertical
+              TabOrder = 0
+              OnEditingDone = LessonHintsChanged
+            end
+            object lblHint2: TLabel
+              Left = 10
+              Height = 15
+              Top = 182
+              Width = 202
+              Caption = 'Petunjuk Level 2 (Struktur / Logika):'
+              Font.Style = [fsBold]
+              ParentColor = False
+              ParentFont = False
+            end
+            object memHint2: TMemo
+              Left = 10
+              Height = 140
+              Top = 202
+              Width = 768
+              Anchors = [akTop, akLeft, akRight]
+              ScrollBars = ssAutoVertical
+              TabOrder = 1
+              OnEditingDone = LessonHintsChanged
+            end
+            object lblHint3: TLabel
+              Left = 10
+              Height = 15
+              Top = 354
+              Width = 261
+              Caption = 'Petunjuk Level 3 (Pseudocode / Hampir Solusi):'
+              Font.Style = [fsBold]
+              ParentColor = False
+              ParentFont = False
+            end
+            object memHint3: TMemo
+              Left = 10
+              Height = 140
+              Top = 374
+              Width = 768
+              Anchors = [akTop, akLeft, akRight]
+              ScrollBars = ssAutoVertical
+              TabOrder = 2
+              OnEditingDone = LessonHintsChanged
+            end
+          end
+          object tsLessonTests: TTabSheet
+            Caption = 'Kasus Uji'
+            ClientHeight = 556
+            ClientWidth = 788
+            object pnlTcTop: TPanel
+              Left = 0
+              Height = 36
+              Top = 0
+              Width = 788
+              Align = alTop
+              BevelOuter = bvNone
+              ClientHeight = 36
+              ClientWidth = 788
+              ParentBackground = False
+              TabOrder = 0
+              object btnAddTc: TButton
+                Left = 8
+                Height = 24
+                Top = 6
+                Width = 96
+                Caption = '+ Kasus Uji'
+                TabOrder = 0
+                OnClick = btnAddTcClick
+              end
+              object btnDeleteTc: TButton
+                Left = 108
+                Height = 24
+                Top = 6
+                Width = 72
+                Caption = 'Hapus'
+                TabOrder = 1
+                OnClick = btnDeleteTcClick
+              end
+              object btnTcUp: TButton
+                Left = 186
+                Height = 24
+                Top = 6
+                Width = 28
+                Caption = '↑'
+                TabOrder = 2
+                OnClick = btnTcUpClick
+              end
+              object btnTcDown: TButton
+                Left = 218
+                Height = 24
+                Top = 6
+                Width = 28
+                Caption = '↓'
+                TabOrder = 3
+                OnClick = btnTcDownClick
+              end
+              object btnGenTestsAi: TButton
+                Left = 584
+                Height = 24
+                Top = 6
+                Width = 196
+                Anchors = [akTop, akRight]
+                Caption = '★ Buat Kasus Uji dengan AI'
+                TabOrder = 4
+                OnClick = btnGenTestsAiClick
+              end
+            end
+            object lvTestCases: TListView
+              Left = 8
+              Height = 160
+              Top = 36
+              Width = 772
+              Align = alTop
+              BorderSpacing.Left = 8
+              BorderSpacing.Right = 8
+              Columns = <              
+                item
+                  Caption = '#'
+                  Width = 34
+                end              
+                item
+                  Caption = 'Judul Kasus Uji'
+                  Width = 260
+                end              
+                item
+                  Caption = 'Tipe'
+                  Width = 110
+                end              
+                item
+                  Caption = 'Hidden'
+                  Width = 64
+                end              
+                item
+                  Caption = 'Wajib'
+                  Width = 60
+                end              
+                item
+                  Caption = 'Bobot'
+                  Width = 60
+                end>
+              GridLines = True
+              HideSelection = False
+              ReadOnly = True
+              RowSelect = True
+              TabOrder = 1
+              ViewStyle = vsReport
+              OnSelectItem = lvTestCasesSelectItem
+            end
+            object pnlTcDetail: TPanel
+              Left = 8
+              Height = 352
+              Top = 200
+              Width = 772
+              Align = alClient
+              BorderSpacing.Left = 8
+              BorderSpacing.Top = 4
+              BorderSpacing.Right = 8
+              BorderSpacing.Bottom = 4
+              BevelOuter = bvLowered
+              ClientHeight = 352
+              ClientWidth = 772
+              ParentBackground = False
+              TabOrder = 2
+              object lblTcTitle: TLabel
+                Left = 10
+                Height = 15
+                Top = 14
+                Width = 48
+                Caption = 'Judul Uji:'
+                ParentColor = False
+              end
+              object edtTcTitle: TEdit
+                Left = 104
+                Height = 23
+                Top = 10
+                Width = 330
+                Anchors = [akTop, akLeft, akRight]
+                TabOrder = 0
+                OnEditingDone = TestCaseFieldChanged
+              end
+              object lblTcType: TLabel
+                Left = 459
+                Height = 15
+                Top = 14
+                Width = 43
+                Anchors = [akTop, akRight]
+                Caption = 'Tipe Uji:'
+                ParentColor = False
+              end
+              object cbTcType: TComboBox
+                Left = 510
+                Height = 23
+                Top = 10
+                Width = 140
+                Anchors = [akTop, akRight]
+                ItemHeight = 15
+                Style = csDropDownList
+                TabOrder = 1
+                OnChange = cbTcTypeChange
+              end
+              object btnTcTemplate: TButton
+                Left = 656
+                Height = 23
+                Top = 10
+                Width = 106
+                Anchors = [akTop, akRight]
+                Caption = 'Template JSON'
+                TabOrder = 2
+                OnClick = btnTcTemplateClick
+              end
+              object lblTcWeight: TLabel
+                Left = 10
+                Height = 15
+                Top = 46
+                Width = 61
+                Caption = 'Bobot Skor:'
+                ParentColor = False
+              end
+              object seTcWeight: TSpinEdit
+                Left = 104
+                Height = 23
+                Top = 42
+                Width = 76
+                MaxValue = 100
+                TabOrder = 3
+                Value = 10
+                OnEditingDone = TestCaseFieldChanged
+              end
+              object lblTcTimeout: TLabel
+                Left = 196
+                Height = 15
+                Top = 46
+                Width = 111
+                Caption = 'Timeout (0=Default):'
+                ParentColor = False
+              end
+              object seTcTimeout: TSpinEdit
+                Left = 320
+                Height = 23
+                Top = 42
+                Width = 84
+                Increment = 500
+                MaxValue = 30000
+                TabOrder = 4
+                OnEditingDone = TestCaseFieldChanged
+              end
+              object chkTcHidden: TCheckBox
+                Left = 422
+                Height = 19
+                Top = 44
+                Width = 137
+                Caption = 'Tersembunyi (Hidden)'
+                TabOrder = 5
+                OnChange = TestCaseFieldChanged
+              end
+              object chkTcRequired: TCheckBox
+                Left = 564
+                Height = 19
+                Top = 44
+                Width = 79
+                Caption = 'Wajib Lulus'
+                Checked = True
+                State = cbChecked
+                TabOrder = 6
+                OnChange = TestCaseFieldChanged
+              end
+              object lblTcFailHint: TLabel
+                Left = 10
+                Height = 15
+                Top = 78
+                Width = 59
+                Caption = 'Hint Gagal:'
+                ParentColor = False
+              end
+              object edtTcFailHint: TEdit
+                Left = 104
+                Height = 23
+                Top = 74
+                Width = 658
+                Anchors = [akTop, akLeft, akRight]
+                TabOrder = 7
+                OnEditingDone = TestCaseFieldChanged
+              end
+              object lblTcConfig: TLabel
+                Left = 10
+                Height = 15
+                Top = 108
+                Width = 185
+                Caption = 'Konfigurasi Kasus Uji (config_json):'
+                ParentColor = False
+              end
+              object btnTcValidateJson: TButton
+                Left = 656
+                Height = 22
+                Top = 104
+                Width = 106
+                Anchors = [akTop, akRight]
+                Caption = 'Validasi JSON'
+                TabOrder = 8
+                OnClick = btnTcValidateJsonClick
+              end
+              object memTcConfigJson: TMemo
+                Left = 10
+                Height = 212
+                Top = 130
+                Width = 752
+                Anchors = [akTop, akLeft, akRight, akBottom]
+                Font.Color = clWindowText
+                Font.Height = -13
+                Font.Name = 'Consolas'
+                ParentFont = False
+                ScrollBars = ssAutoBoth
+                TabOrder = 9
+                WordWrap = False
+                OnEditingDone = TestCaseFieldChanged
+              end
+            end
+          end
+        end
+      end
+      object tsAiGenerator: TTabSheet
+        Caption = 'Generator AI'
+        ClientHeight = 592
+        ClientWidth = 804
+        object gbAiConfig: TGroupBox
+          Left = 10
+          Height = 248
+          Top = 8
+          Width = 784
+          Anchors = [akTop, akLeft, akRight]
+          Caption = 'Parameter Generasi Kurikulum dengan AI'
+          ClientHeight = 228
+          ClientWidth = 780
+          ParentBackground = False
+          TabOrder = 0
+          object lblAiProfile: TLabel
+            Left = 12
+            Height = 15
+            Top = 16
+            Width = 45
+            Caption = 'Profil AI:'
+            ParentColor = False
+          end
+          object cbAiProfile: TComboBox
+            Left = 108
+            Height = 23
+            Top = 12
+            Width = 220
+            ItemHeight = 15
+            Style = csDropDownList
+            TabOrder = 0
+          end
+          object lblAiScope: TLabel
+            Left = 348
+            Height = 15
+            Top = 16
+            Width = 50
+            Caption = 'Cakupan:'
+            ParentColor = False
+          end
+          object cbAiScope: TComboBox
+            Left = 432
+            Height = 23
+            Top = 12
+            Width = 176
+            ItemHeight = 15
+            Style = csDropDownList
+            TabOrder = 1
+            OnChange = cbAiScopeChange
+          end
+          object lblAiLang: TLabel
+            Left = 620
+            Height = 15
+            Top = 16
+            Width = 40
+            Caption = 'Bahasa:'
+            ParentColor = False
+          end
+          object cbAiLang: TComboBox
+            Left = 674
+            Height = 23
+            Top = 12
+            Width = 94
+            ItemHeight = 15
+            Style = csDropDownList
+            TabOrder = 2
+          end
+          object lblAiDifficulty: TLabel
+            Left = 12
+            Height = 15
+            Top = 48
+            Width = 43
+            Caption = 'Tingkat:'
+            ParentColor = False
+          end
+          object cbAiDifficulty: TComboBox
+            Left = 108
+            Height = 23
+            Top = 44
+            Width = 136
+            ItemHeight = 15
+            Style = csDropDownList
+            TabOrder = 3
+          end
+          object lblAiChapters: TLabel
+            Left = 260
+            Height = 15
+            Top = 48
+            Width = 44
+            Caption = 'Jml Bab:'
+            ParentColor = False
+          end
+          object seAiChapters: TSpinEdit
+            Left = 330
+            Height = 23
+            Top = 44
+            Width = 60
+            MaxValue = 20
+            MinValue = 1
+            TabOrder = 4
+            Value = 3
+          end
+          object lblAiLessons: TLabel
+            Left = 406
+            Height = 15
+            Top = 48
+            Width = 67
+            Caption = 'Latihan/Bab:'
+            ParentColor = False
+          end
+          object seAiLessons: TSpinEdit
+            Left = 496
+            Height = 23
+            Top = 44
+            Width = 60
+            MaxValue = 15
+            MinValue = 1
+            TabOrder = 5
+            Value = 3
+          end
+          object chkAiHints: TCheckBox
+            Left = 572
+            Height = 19
+            Top = 46
+            Width = 93
+            Caption = 'Petunjuk (1-3)'
+            Checked = True
+            State = cbChecked
+            TabOrder = 6
+          end
+          object chkAiHidden: TCheckBox
+            Left = 670
+            Height = 19
+            Top = 46
+            Width = 82
+            Caption = 'Hidden Test'
+            Checked = True
+            State = cbChecked
+            TabOrder = 7
+          end
+          object lblAiTopic: TLabel
+            Left = 12
+            Height = 15
+            Top = 80
+            Width = 70
+            Caption = 'Topik Utama:'
+            ParentColor = False
+          end
+          object edtAiTopic: TEdit
+            Left = 108
+            Height = 23
+            Top = 76
+            Width = 660
+            Anchors = [akTop, akLeft, akRight]
+            TabOrder = 8
+            TextHint = 'Contoh: Dasar Python untuk Analisis Data, Struktur Data & Algoritma, OOP Python...'
+          end
+          object lblAiNotes: TLabel
+            Left = 12
+            Height = 15
+            Top = 112
+            Width = 85
+            Caption = 'Catatan Khusus:'
+            ParentColor = False
+          end
+          object memAiNotes: TMemo
+            Left = 108
+            Height = 64
+            Top = 108
+            Width = 660
+            Anchors = [akTop, akLeft, akRight]
+            ScrollBars = ssAutoVertical
+            TabOrder = 9
+          end
+          object btnAiGenerate: TButton
+            Left = 108
+            Height = 28
+            Top = 184
+            Width = 150
+            Caption = '★ Generate dengan AI'
+            Font.Style = [fsBold]
+            ParentFont = False
+            TabOrder = 10
+            OnClick = btnAiGenerateClick
+          end
+          object btnAiStop: TButton
+            Left = 264
+            Height = 28
+            Top = 184
+            Width = 80
+            Caption = 'Stop'
+            Enabled = False
+            TabOrder = 11
+            OnClick = btnAiStopClick
+          end
+          object btnAiApply: TButton
+            Left = 352
+            Height = 28
+            Top = 184
+            Width = 168
+            Caption = 'Terapkan ke Draf Editor'
+            Enabled = False
+            TabOrder = 12
+            OnClick = btnAiApplyClick
+          end
+          object lblAiGenStatus: TLabel
+            Left = 528
+            Height = 28
+            Top = 186
+            Width = 240
+            Anchors = [akTop, akLeft, akRight]
+            AutoSize = False
+            Caption = 'Siap menghasilkan kurikulum.'
+            Font.Color = clGrayText
+            Font.Height = -11
+            Font.Name = 'Segoe UI'
+            ParentColor = False
+            ParentFont = False
+            WordWrap = True
+          end
+        end
+        object lblAiPreview: TLabel
+          Left = 10
+          Height = 15
+          Top = 264
+          Width = 338
+          Caption = 'Pratinjau Output JSON AI (Dapat disunting sebelum diterapkan):'
+          ParentColor = False
+        end
+        object memAiPreview: TMemo
+          Left = 10
+          Height = 300
+          Top = 284
+          Width = 784
+          Anchors = [akTop, akLeft, akRight, akBottom]
+          Font.Color = clWindowText
+          Font.Height = -12
+          Font.Name = 'Consolas'
+          ParentFont = False
+          ScrollBars = ssAutoBoth
+          TabOrder = 1
+          WordWrap = False
+        end
+      end
+    end
+  end
+  object pnlFooter: TPanel
+    Left = 0
+    Height = 48
+    Top = 672
+    Width = 1120
+    Align = alBottom
+    ClientHeight = 48
+    ClientWidth = 1120
+    Color = clBtnFace
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 2
+    object lblStatus: TLabel
+      Left = 12
+      Height = 16
+      Top = 16
+      Width = 660
+      Anchors = [akTop, akLeft, akRight]
+      AutoSize = False
+      Caption = 'Siap'
+      Font.Color = clGrayText
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      ParentColor = False
+      ParentFont = False
+    end
+    object btnValidate: TButton
+      Left = 692
+      Height = 28
+      Top = 10
+      Width = 112
+      Anchors = [akTop, akRight]
+      Caption = 'Validasi Draf'
+      TabOrder = 0
+      OnClick = btnValidateClick
+    end
+    object btnSave: TButton
+      Left = 812
+      Height = 28
+      Top = 10
+      Width = 180
+      Anchors = [akTop, akRight]
+      Caption = 'Simpan ke Database'
+      Font.Style = [fsBold]
+      ParentFont = False
+      TabOrder = 1
+      OnClick = btnSaveClick
+    end
+    object btnClose: TButton
+      Left = 1000
+      Height = 28
+      Top = 10
+      Width = 108
+      Anchors = [akTop, akRight]
+      Cancel = True
+      Caption = 'Tutup'
+      TabOrder = 2
+      OnClick = btnCloseClick
+    end
+  end
+  object dlgOpenJson: TOpenDialog
+    DefaultExt = '.json'
+    Filter = 'Curriculum JSON (*.json)|*.json|All Files (*.*)|*.*'
+    Options = [ofFileMustExist, ofEnableSizing, ofViewDetail]
+    Left = 1020
+    Top = 612
+  end
+  object dlgSaveJson: TSaveDialog
+    DefaultExt = '.json'
+    Filter = 'Curriculum JSON (*.json)|*.json|All Files (*.*)|*.*'
+    Options = [ofOverwritePrompt, ofEnableSizing, ofViewDetail]
+    Left = 1068
+    Top = 612
+  end
+end

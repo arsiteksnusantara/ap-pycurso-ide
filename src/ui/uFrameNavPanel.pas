@@ -27,6 +27,7 @@ type
   TFileRenameEvent = procedure(Sender: TObject; const AOldPath, ANewPath: string) of object;
 
   TFrameNavPanel = class(TFrame)
+    btnManageCurr: TButton;
     btnNewPyFile: TButton;
     btnOpenFolder: TButton;
     btnRefreshCurr: TButton;
@@ -54,6 +55,7 @@ type
     tvCurriculum: TTreeView;
     tvFiles: TTreeView;
 
+    procedure btnManageCurrClick(Sender: TObject);
     procedure btnNewPyFileClick(Sender: TObject);
     procedure btnOpenFolderClick(Sender: TObject);
     procedure btnRefreshCurrClick(Sender: TObject);
@@ -101,6 +103,7 @@ type
 
     FOnLessonSelected: TLessonSelectEvent;
     FOnCurriculumChanged: TCurriculumChangeEvent;
+    FOnManageCurricula: TNotifyEvent;
     FOnFileSelected: TFileSelectEvent;
     FOnFolderChanged: TFolderChangeEvent;
     FOnFileRenamed: TFileRenameEvent;
@@ -144,6 +147,7 @@ type
 
     property OnLessonSelected: TLessonSelectEvent read FOnLessonSelected write FOnLessonSelected;
     property OnCurriculumChanged: TCurriculumChangeEvent read FOnCurriculumChanged write FOnCurriculumChanged;
+    property OnManageCurricula: TNotifyEvent read FOnManageCurricula write FOnManageCurricula;
     property OnFileSelected: TFileSelectEvent read FOnFileSelected write FOnFileSelected;
     property OnFolderChanged: TFolderChangeEvent read FOnFolderChanged write FOnFolderChanged;
     property OnFileRenamed: TFileRenameEvent read FOnFileRenamed write FOnFileRenamed;
@@ -303,6 +307,7 @@ begin
   tsCurriculum.Caption := Tr('nav.tab_curriculum', 'Kurikulum');
   tsFiles.Caption := Tr('nav.tab_files', 'File');
 
+  btnManageCurr.Hint := Tr('nav.manage_curriculum', 'Kelola / Buat Kurikulum (Manual & AI)');
   btnRefreshCurr.Hint := Tr('nav.refresh_curriculum', 'Muat ulang daftar kurikulum');
   edtSearchCurr.TextHint := Tr('nav.search_placeholder', 'Cari materi atau latihan...');
 
@@ -632,6 +637,13 @@ begin
 
   if Assigned(FOnCurriculumChanged) then
     FOnCurriculumChanged(Self, FActiveCurriculumId);
+end;
+
+procedure TFrameNavPanel.btnManageCurrClick(Sender: TObject);
+begin
+  AudioMgr.PlaySfx(sfxClick);
+  if Assigned(FOnManageCurricula) then
+    FOnManageCurricula(Self);
 end;
 
 procedure TFrameNavPanel.btnRefreshCurrClick(Sender: TObject);

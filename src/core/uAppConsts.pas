@@ -16,6 +16,8 @@ const
   AI_PROFILES_SCHEMA_VER   = 1;
   HARNESS_SCHEMA_VERSION   = 1;
   DB_SCHEMA_VERSION        = 1;
+  CURR_AI_SCHEMA_VERSION   = 1;
+  CURR_EXPORT_SCHEMA_VER   = 1;
   DEFAULT_CURRICULUM_ID    = 'py_basic_v1';
   DEFAULT_LANGUAGE_CODE    = 'id';
   FALLBACK_LANGUAGE_CODE   = 'en';
@@ -28,6 +30,7 @@ const
   { Path Relatif dari Direktori Executable (bin\) }
   REL_DIR_ASSET            = 'asset\';
   REL_DIR_DATA             = 'asset\data\';
+  REL_DIR_CURR_EXPORTS     = 'asset\data\exports\';
   REL_DIR_AUDIO            = 'asset\audio\';
   REL_DIR_CONFIG           = 'asset\config\';
   REL_DIR_HARNESS          = 'harness\';
@@ -38,7 +41,7 @@ const
   REL_FILE_LANG_EN         = 'asset\config\lang_en.json';
   REL_FILE_CURRICULUM_DB   = 'asset\data\curriculum.db';
   REL_FILE_PROGRESS_DB     = 'asset\data\progress.db';
-  REL_FILE_HARNESS_PY      = 'harness\grader_harness.py';
+  REL_FILE_HARNESS_PY      = 'harness\pytrainer_harness.py';
 
   { Nama Default Berkas Audio SFX (WAV) }
   DEFAULT_SFX_CLICK        = 'sfx_click.wav';
@@ -66,6 +69,11 @@ const
   DEFAULT_OUTPUT_PANEL_H   = 230;
   DEFAULT_NAV_ACTIVE_TAB   = 0;
 
+  DEFAULT_CURR_EDITOR_W    = 1120;
+  DEFAULT_CURR_EDITOR_H    = 720;
+  MIN_CURR_EDITOR_W        = 920;
+  MIN_CURR_EDITOR_H        = 600;
+
   { Nilai Default Editor (SynEdit) }
   DEFAULT_EDITOR_FONT      = 'Consolas';
   DEFAULT_EDITOR_FONT_SIZE = 10;
@@ -80,11 +88,27 @@ const
   EVAL_SANDBOX_DIR         = 'sandbox_cwd';
   EVAL_PREFLIGHT_TASK_FILE = 'task_preflight.json';
   EVAL_PREFLIGHT_RES_FILE  = 'result_preflight.json';
+  EVAL_TRACE_TASK_FILE     = 'task_trace.json';
+  EVAL_TRACE_RES_FILE      = 'result_trace.json';
   PYTHON_HARDENED_FLAGS    = '-I -u -X utf8 -B';
   PYTHON_RUN_FLAGS         = '-u -X utf8';
   HARNESS_MODE_PREFLIGHT   = 'preflight';
   HARNESS_MODE_SINGLE_TEST = 'single_test';
+  HARNESS_MODE_TRACE       = 'trace';
   RUN_TOKEN_BYTE_LEN       = 16;   { 128-bit -> 32 karakter heksadesimal }
+
+  { Batas Time-Travel Execution Tracer }
+  DEFAULT_TRACE_MAX_STEPS  = 400;
+  MIN_TRACE_MAX_STEPS      = 20;
+  MAX_TRACE_MAX_STEPS      = 1000;
+  DEFAULT_TRACE_TIMEOUT_MS = 5000;
+
+  TRACE_EVT_LINE           = 'line';
+  TRACE_EVT_CALL           = 'call';
+  TRACE_EVT_RETURN         = 'return';
+  TRACE_EVT_EXCEPTION      = 'exception';
+  TRACE_STATUS_OK          = 'ok';
+  TRACE_STATUS_TRUNCATED   = 'truncated';
 
   { Batas Sumber Daya, Watchdog Timeout, & Buffering (Win64) }
   DEFAULT_PREFLIGHT_TIMEOUT_MS = 2000;
@@ -152,22 +176,71 @@ const
   RES_TIMEOUT              = 'timeout';
   RES_SKIPPED              = 'skipped';
 
+  { Konfigurasi Editor & Generator AI Kurikulum }
+  DEFAULT_CURR_VERSION        = '1.0.0';
+  DEFAULT_CURR_MIN_PASS_RATIO = 0.8;
+  MIN_CURR_MIN_PASS_RATIO     = 0.1;
+  MAX_CURR_MIN_PASS_RATIO     = 1.0;
+
+  DEFAULT_CURR_CHAPTER_COUNT  = 3;
+  MIN_CURR_CHAPTER_COUNT      = 1;
+  MAX_CURR_CHAPTER_COUNT      = 20;
+  DEFAULT_CURR_LESSONS_PER_CH = 3;
+  MIN_CURR_LESSONS_PER_CH     = 1;
+  MAX_CURR_LESSONS_PER_CH     = 15;
+  MAX_CURR_HINTS_PER_LESSON   = 3;
+  MAX_CURR_TESTS_PER_LESSON   = 20;
+
+  DEFAULT_CURR_TEST_WEIGHT    = 10;
+  MIN_CURR_TEST_WEIGHT        = 1;
+  MAX_CURR_TEST_WEIGHT        = 100;
+  DEFAULT_CURR_UNLOCK_AFTER   = 3;
+  MAX_CURR_ID_LENGTH          = 64;
+  MAX_CURR_TITLE_LENGTH       = 160;
+
+  CURR_ID_PREFIX_CUSTOM       = 'custom_';
+  CURR_ID_PREFIX_CHAPTER      = 'ch_';
+  CURR_ID_PREFIX_LESSON       = 'les_';
+  CURR_ID_PREFIX_HINT         = 'hint_';
+  CURR_ID_PREFIX_TEST         = 'tc_';
+
+  CURR_GEN_SCOPE_FULL         = 'full_curriculum';
+  CURR_GEN_SCOPE_CHAPTER      = 'single_chapter';
+  CURR_GEN_SCOPE_LESSON       = 'single_lesson';
+  CURR_GEN_SCOPE_TESTS        = 'lesson_tests';
+
+  CURR_LEVEL_BEGINNER         = 'beginner';
+  CURR_LEVEL_INTERMEDIATE     = 'intermediate';
+  CURR_LEVEL_ADVANCED         = 'advanced';
+
+  CURR_IMPORT_REPLACE         = 'replace';
+  CURR_IMPORT_MERGE           = 'merge';
+
+  DEFAULT_CURR_FILE_EXT       = '.json';
+  CURR_EXPORT_FILE_FILTER     = 'Curriculum JSON (*.json)|*.json|All Files (*.*)|*.*';
+  CURR_DB_BACKUP_SUFFIX       = '.bak';
+
   { Konfigurasi AI & Keamanan DPAPI }
-  AI_PROVIDER_OLLAMA       = 'ollama';
-  AI_PROVIDER_LMSTUDIO     = 'lmstudio';
-  AI_PROVIDER_GEMINI       = 'gemini';
-  AI_PROVIDER_OPENAI       = 'openai';
+  AI_PROVIDER_OLLAMA          = 'ollama';
+  AI_PROVIDER_LMSTUDIO        = 'lmstudio';
+  AI_PROVIDER_GEMINI          = 'gemini';
+  AI_PROVIDER_OPENAI          = 'openai';
 
-  AI_AUTH_NONE             = 'none';
-  AI_AUTH_BEARER           = 'bearer';
-  AI_AUTH_HEADER_KEY       = 'header_key';
+  AI_AUTH_NONE                = 'none';
+  AI_AUTH_BEARER              = 'bearer';
+  AI_AUTH_HEADER_KEY          = 'header_key';
 
-  DEFAULT_AI_PROFILE_ID    = 'ollama_local';
-  DEFAULT_AI_CONNECT_MS    = 10000;
-  DEFAULT_AI_RECEIVE_MS    = 60000;
-  DEFAULT_AI_MAX_HISTORY   = 40;
-  DEFAULT_AI_MAX_TOKENS    = 1024;
-  DPAPI_ENTROPY_SIGNATURE  = 'PyTrainerIDE.Win64.ApiKey.v1';
+  DEFAULT_AI_PROFILE_ID       = 'ollama_local';
+  DEFAULT_AI_CONNECT_MS       = 10000;
+  DEFAULT_AI_RECEIVE_MS       = 60000;
+  DEFAULT_AI_CURR_RECEIVE_MS  = 180000;  { 3 menit untuk respons JSON kurikulum penuh }
+  DEFAULT_AI_MAX_HISTORY      = 40;
+  DEFAULT_AI_MAX_TOKENS       = 1024;
+  DEFAULT_AI_CURR_MAX_TOKENS  = 4096;
+  DEFAULT_AI_CURR_TEMPERATURE = 0.4;
+  MAX_CURR_AI_TOPIC_BYTES     = 2048;
+  MAX_CURR_AI_JSON_BYTES      = 1048576; { 1 MB batas aman payload JSON AI }
+  DPAPI_ENTROPY_SIGNATURE     = 'PyTrainerIDE.Win64.ApiKey.v1';
 
   { Konfigurasi Audio Default }
   DEFAULT_AUDIO_VOLUME     = 80;
@@ -193,7 +266,12 @@ const
   CLR_WARN_BG              = $00E1F8FF; { #FFF8E1 }
   CLR_IDLE_BADGE           = $00757575; { #757575 - Abu-abu Siap }
 
+  CLR_CURR_AI_BADGE        = $009A1B6A; { #6A1B9A - Ungu indikator hasil generate AI }
+  CLR_CURR_AI_BG           = $00F5E5F3; { #F3E5F5 }
+
+  CLR_TRACE_LINE_BG        = $00CCF7FF; { #FFF7CC - Sorot baris eksekusi trace }
+  CLR_TRACE_CHANGED        = $00CC6600; { #0066CC - Variabel berubah pada langkah trace }
+
 implementation
 
 end.
-
