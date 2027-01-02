@@ -6,10 +6,6 @@
 
 Native 64-bit Windows Python learning IDE built with Lazarus/Free Pascal featuring isolated execution and auto-grading (Windows Job Objects), SQLite3 curriculum tracking, and a multi-provider AI tutor (Ollama, LM Studio, Gemini, OpenAI, LLamaCPP) via WinHTTP.
 
-## Development Progress
-<img width="100%" height="53" alt="image" src="https://github.com/user-attachments/assets/976ed610-9281-4933-a7b2-d9f54cb19b7e" />
-
-
 ## Screenshot
 <img width="1077" height="565" alt="image" src="https://github.com/user-attachments/assets/212632ba-4a3f-4213-b166-6ce4b255605d" />
 
